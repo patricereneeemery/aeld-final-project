@@ -188,6 +188,9 @@ Features:
 
 
 ```mermaid
+## Component Relationships
+
+```mermaid
 flowchart TD
 
     Dashboard["🌐 Web Dashboard"]
@@ -200,25 +203,13 @@ flowchart TD
 
     Alerts["🚨 Alert Manager"]
 
-    CPU["📊 CPU Metrics"]
-    MEM["💾 Memory Metrics"]
-    LOAD["📈 Load Average"]
-    UPTIME["⏱️ Uptime Information"]
-    DISK["🗄️ Disk Usage"]
-
     Dashboard --> API
-
     API --> Monitor
 
     Monitor --> Logger
     Monitor --> Alerts
-
-    Monitor --> CPU
-    Monitor --> MEM
-    Monitor --> LOAD
-    Monitor --> UPTIME
-    Monitor --> DISK
 ```
+
 
 ---
 ## Dashboard
