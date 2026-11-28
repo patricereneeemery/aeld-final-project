@@ -109,62 +109,82 @@ aeld-final-project/
 
 ## Project Architecture
 
-System and Device Health Monitoring Platform
-│
-├── Monitoring Thread
-│   │
-│   ├── Collect System Metrics
-│   │   ├── CPU Utilization
-│   │   ├── Memory Utilization
-│   │   ├── Disk Utilization
-│   │   ├── Load Average
-│   │   ├── Uptime
-│   │   └── Hostname
-│   │
-│   ├── Collect Network Metrics
-│   │   ├── Interface Status
-│   │   ├── IP Address
-│   │   ├── RX Statistics
-│   │   └── TX Statistics
-│   │
-│   ├── log_metrics()
-│   └── check_alerts()
-│
-├── Logger
-│   │
-│   └── aesd-monitor.log
-│
-├── Alert Manager
-│   │
-│   ├── CPU Alerts
-│   ├── Memory Alerts
-│   ├── Disk Alerts
-│   └── aesd-alerts.log
-│
-├── TCP Monitoring Server
-│   │
-│   ├── INFO
-│   ├── STATUS
-│   ├── CPU
-│   ├── MEMORY
-│   ├── DISK
-│   ├── LOAD
-│   ├── UPTIME
-│   ├── HOSTNAME
-│   └── NETWORK
-│
-├── REST API Server
-│   │
-│   ├── /api/system
-│   ├── /api/network
-│   └── /api/alerts
-│
-└── Web Dashboard
-    │
-    ├── System Metrics
-    ├── Network Status
-    ├── Alert History
-    └── Severity Filtering
+## Software Architecture
+
+### Monitoring Thread
+
+Responsible for collecting system and network metrics and coordinating monitoring activities.
+
+Functions:
+
+- Collect CPU utilization
+- Collect memory utilization
+- Collect disk utilization
+- Collect load average
+- Collect uptime
+- Collect hostname
+- Collect network interface statistics
+- Execute `log_metrics()`
+- Execute `check_alerts()`
+
+### Logger
+
+Responsible for storing historical monitoring data.
+
+Output:
+
+- `aesd-monitor.log`
+
+### Alert Manager
+
+Responsible for generating and recording threshold-based alerts.
+
+Monitors:
+
+- CPU utilization
+- Memory utilization
+- Disk utilization
+
+Output:
+
+- `aesd-alerts.log`
+
+### TCP Monitoring Server
+
+Provides remote client access to monitoring information.
+
+Supported Commands:
+
+- INFO
+- STATUS
+- CPU
+- MEMORY
+- DISK
+- LOAD
+- UPTIME
+- HOSTNAME
+- NETWORK
+
+### REST API Server
+
+Provides JSON-based monitoring endpoints for dashboard and external clients.
+
+Endpoints:
+
+- `/api/system`
+- `/api/network`
+- `/api/alerts`
+
+### Web Dashboard
+
+Provides browser-based monitoring visualization.
+
+Features:
+
+- Real-time System Metrics
+- Network Status Monitoring
+- Alert History
+- Alert Severity Filtering
 
 
 ```mermaid
