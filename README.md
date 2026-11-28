@@ -109,6 +109,31 @@ aeld-final-project/
 
 ## Project Architecture
 
+Monitoring Thread
+        |
+        +--> log_metrics()
+        |
+        +--> check_alerts()
+
+TCP Server
+        |
+        +--> STATUS
+        +--> CPU
+        +--> MEMORY
+        +--> DISK
+        +--> LOAD
+        +--> UPTIME
+        +--> HOSTNAME
+
+Logger
+        |
+        +--> aesd-monitor.log
+
+Alert Manager
+        |
+        +--> aesd-alerts.log
+
+
 ```mermaid
 flowchart TD
 
