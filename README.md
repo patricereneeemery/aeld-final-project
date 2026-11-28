@@ -109,29 +109,62 @@ aeld-final-project/
 
 ## Project Architecture
 
-Monitoring Thread
-        |
-        +--> log_metrics()
-        |
-        +--> check_alerts()
-
-TCP Server
-        |
-        +--> STATUS
-        +--> CPU
-        +--> MEMORY
-        +--> DISK
-        +--> LOAD
-        +--> UPTIME
-        +--> HOSTNAME
-
-Logger
-        |
-        +--> aesd-monitor.log
-
-Alert Manager
-        |
-        +--> aesd-alerts.log
+System and Device Health Monitoring Platform
+│
+├── Monitoring Thread
+│   │
+│   ├── Collect System Metrics
+│   │   ├── CPU Utilization
+│   │   ├── Memory Utilization
+│   │   ├── Disk Utilization
+│   │   ├── Load Average
+│   │   ├── Uptime
+│   │   └── Hostname
+│   │
+│   ├── Collect Network Metrics
+│   │   ├── Interface Status
+│   │   ├── IP Address
+│   │   ├── RX Statistics
+│   │   └── TX Statistics
+│   │
+│   ├── log_metrics()
+│   └── check_alerts()
+│
+├── Logger
+│   │
+│   └── aesd-monitor.log
+│
+├── Alert Manager
+│   │
+│   ├── CPU Alerts
+│   ├── Memory Alerts
+│   ├── Disk Alerts
+│   └── aesd-alerts.log
+│
+├── TCP Monitoring Server
+│   │
+│   ├── INFO
+│   ├── STATUS
+│   ├── CPU
+│   ├── MEMORY
+│   ├── DISK
+│   ├── LOAD
+│   ├── UPTIME
+│   ├── HOSTNAME
+│   └── NETWORK
+│
+├── REST API Server
+│   │
+│   ├── /api/system
+│   ├── /api/network
+│   └── /api/alerts
+│
+└── Web Dashboard
+    │
+    ├── System Metrics
+    ├── Network Status
+    ├── Alert History
+    └── Severity Filtering
 
 
 ```mermaid
