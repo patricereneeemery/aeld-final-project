@@ -187,28 +187,43 @@ Features:
 - Alert Severity Filtering
 
 
-```mermaid
-## Component Relationships
+## System Architecture
 
 ```mermaid
 flowchart TD
 
-    Dashboard["🌐 Web Dashboard"]
+    Dashboard["Web Dashboard"]
 
-    API["🔗 REST API Service"]
+    API["REST API Server"]
 
-    Monitor["⚙️ Monitoring Engine"]
+    TCP["TCP Monitoring Server"]
 
-    Logger["📝 Historical Logger"]
+    Monitor["Monitoring Thread"]
 
-    Alerts["🚨 Alert Manager"]
+    Logger["Logger"]
+
+    Alerts["Alert Manager"]
+
+    SystemMetrics["System Metrics"]
+    NetworkMetrics["Network Metrics"]
 
     Dashboard --> API
+
     API --> Monitor
+
+    TCP --> Monitor
+
+    Monitor --> SystemMetrics
+    Monitor --> NetworkMetrics
 
     Monitor --> Logger
     Monitor --> Alerts
+
+    Logger --> LogFile["aesd-monitor.log"]
+
+    Alerts --> AlertFile["aesd-alerts.log"]
 ```
+
 
 
 ---
