@@ -339,7 +339,7 @@ aeld-final-project/
 ```mermaid
 flowchart LR
 
-    Old["GPIO / Breadboard Architecture"]
+    Old["Board Architecture"]
 
     New["Monitoring Service Architecture"]
 
@@ -520,6 +520,24 @@ Network health information is integrated into:
 This functionality extends the project beyond host monitoring and provides visibility into communication subsystem health.
 
 ---
+## Yocto Integration
+
+The project includes a custom Yocto layer:
+
+```text
+yocto/meta-aeld-project
+```
+
+The layer provides:
+
+- aesd-monitor.bb
+- aesd-monitor.service
+
+The application is integrated into the generated image using:
+
+```bitbake
+IMAGE_INSTALL:append = " aesd-monitor"
+```
 
 # Expected Deliverables
 
