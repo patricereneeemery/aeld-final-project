@@ -1,0 +1,10 @@
+[Unit]
+Description=System and Device Health Monitoring Platform
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/aesd-monitor
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
