@@ -253,7 +253,7 @@ Examples included:
 - Push Buttons
 - Resistors
 - Breadboard Circuitry
-- GPIO Interfaces
+- GPIO Interfaces (not to be implemented)
 
 The original architecture emphasized hardware interaction and external device control.
 
@@ -289,6 +289,50 @@ The revised architecture emphasizes:
 This revision reduces hardware dependency while increasing focus on software architecture, Linux interaction, networking, service development, and embedded systems engineering.
 
 ---
+## Project Structure
+
+```text
+aeld-final-project/
+├── applications/
+│   └── aesd-monitor/
+│       ├── dashboard/
+│       │   ├── index.html
+│       │   ├── style.css
+│       │   └── dashboard.js
+│       │
+│       ├── src/
+│       │   ├── main.c
+│       │   ├── monitor.c
+│       │   ├── monitor.h
+│       │   ├── monitor_thread.c
+│       │   ├── monitor_thread.h
+│       │   ├── logger.c
+│       │   ├── logger.h
+│       │   ├── alerts.c
+│       │   ├── alerts.h
+│       │   ├── network.c
+│       │   ├── network.h
+│       │   ├── gpio.c
+│       │   ├── gpio.h
+│       │   ├── rest_api.c
+│       │   ├── rest_api.h
+│       │   ├── server.c
+│       │   └── server.h
+│       │
+│       ├── Makefile
+│       └── README.md
+│
+├── docs/
+│
+├── server/
+│
+├── systemd/
+│
+├── tests/
+│
+└── yocto/
+    └── meta-aeld-project/
+```
 
 # Project Pivot Visualization
 
