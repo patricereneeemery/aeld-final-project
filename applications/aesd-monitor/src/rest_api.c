@@ -274,18 +274,37 @@ static void send_file(
     rewind(
         fp);
 
-    buffer =
+        buffer =
         malloc(size + 1);
 
-    fread(
-        buffer,
-        1,
-        size,
-        fp);
+    if (buffer == NULL)
+    {
+        fclose(fp);
+        return;
+    }
+
+    {
+        size_t bytes_read;
+
+        bytes_read = fread(
+            buffer,
+            1,
+            size,
+            fp);
+
+        if (bytes_read != (size_t)size)
+        {
+            fclose(fp);
+            free(buffer);
+            send_not_found(client_fd);
+            return;
+        }
+    }
 
     buffer[size] = '\0';
 
     fclose(fp);
+
 
     snprintf(
         header,
