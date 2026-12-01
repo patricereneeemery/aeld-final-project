@@ -17,7 +17,11 @@ int get_uptime_seconds(void)
         return -1;
     }
 
-    fscanf(fp, "%lf", &uptime);
+    if (fscanf(fp, "%lf", &uptime) != 1)
+    {
+        fclose(fp);
+        return -1;
+    }
 
     fclose(fp);
 
@@ -46,7 +50,10 @@ long get_mem_available_kb(void)
             return value;
         }
 
-        fscanf(fp, "%*s");
+        if (fscanf(fp, "%*s") < 0)
+        {
+            break;
+        }
     }
 
     fclose(fp);
@@ -81,12 +88,16 @@ double get_cpu_usage(void)
         return -1;
     }
 
-    fscanf(fp,
-           "cpu %lu %lu %lu %lu",
-           &user,
-           &nice,
-           &system,
-           &idle);
+    if (fscanf(fp,
+               "cpu %lu %lu %lu %lu",
+               &user,
+               &nice,
+               &system,
+               &idle) != 4)
+    {
+        fclose(fp);
+        return -1;
+    }
 
     fclose(fp);
 
@@ -99,12 +110,16 @@ double get_cpu_usage(void)
         return -1;
     }
 
-    fscanf(fp,
-           "cpu %lu %lu %lu %lu",
-           &user2,
-           &nice2,
-           &system2,
-           &idle2);
+    if (fscanf(fp,
+               "cpu %lu %lu %lu %lu",
+               &user2,
+               &nice2,
+               &system2,
+               &idle2) != 4)
+    {
+        fclose(fp);
+        return -1;
+    }
 
     fclose(fp);
 
@@ -114,9 +129,15 @@ double get_cpu_usage(void)
     total_delta = total2 - total1;
     idle_delta = idle2 - idle;
 
+    if (total_delta == 0)
+    {
+        return 0.0;
+    }
+
     return 100.0 * (total_delta - idle_delta) /
            total_delta;
 }
+
 int get_hostname_value(char *hostname,
                        int size)
 {
@@ -157,15 +178,22 @@ double get_memory_usage_percent(void)
             available = value;
         }
 
-        fscanf(fp,"%*s");
+        if (fscanf(fp,"%*s") < 0)
+        {
+            break;
+        }
     }
 
     fclose(fp);
 
+    if (total == 0)
+    {
+        return -1;
+    }
+
     return ((double)(total - available)
             / total) * 100.0;
 }
-
 
 double get_load_average(void)
 {
@@ -180,7 +208,11 @@ double get_load_average(void)
         return -1;
     }
 
-    fscanf(fp, "%lf", &load);
+    if (fscanf(fp, "%lf", &load) != 1)
+    {
+        fclose(fp);
+        return -1;
+    }
 
     fclose(fp);
 
@@ -202,6 +234,11 @@ double get_disk_usage_percent(void)
     total = fs.f_blocks * fs.f_frsize;
 
     available = fs.f_bavail * fs.f_frsize;
+
+    if (total == 0)
+    {
+        return -1;
+    }
 
     return ((double)(total - available) /
             total) * 100.0;
