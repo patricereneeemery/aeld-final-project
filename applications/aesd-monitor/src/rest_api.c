@@ -274,7 +274,7 @@ static void send_file(
     rewind(
         fp);
 
-        buffer =
+    buffer =
         malloc(size + 1);
 
     if (buffer == NULL)
@@ -304,7 +304,6 @@ static void send_file(
     buffer[size] = '\0';
 
     fclose(fp);
-
 
     snprintf(
         header,
