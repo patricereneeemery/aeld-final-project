@@ -1,6 +1,7 @@
-CC=gcc
+CC ?= gcc
 
-CFLAGS=-Wall -Wextra -Werror -g -pthread
+CFLAGS += -Wall -Wextra -Werror -g -pthread
+
 
 TARGET=aesd-monitor
 
