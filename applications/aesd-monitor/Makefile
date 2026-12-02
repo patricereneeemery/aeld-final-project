@@ -2,6 +2,7 @@ CC ?= gcc
 
 CFLAGS += -Wall -Wextra -Werror -g -pthread
 
+LDFLAGS ?=
 
 TARGET=aesd-monitor
 
@@ -21,7 +22,7 @@ OBJS=$(SRCS:.c=.o)
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -pthread -o $@ $^
+	$(CC) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $^
 
 clean:
 	rm -f $(TARGET) $(OBJS)
