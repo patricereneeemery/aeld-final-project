@@ -1,21 +1,27 @@
-# System Integration Test Plan
+# System Test Plan
 
-## Objective
+## Project
 
-The objective of this test activity is to validate end-to-end integration of all major project components including:
+Embedded System Monitoring and Device Health Management Service
 
-- Raspberry Pi Deployment
+---
+
+# Purpose
+
+This document defines the validation procedures used to verify correct operation of the completed monitoring platform on the target Raspberry Pi 4 deployment environment.
+
+Testing verifies successful deployment and operation of:
+
 - Yocto Integration
-- systemd Service Startup
+- Raspberry Pi Deployment
+- systemd Service Integration
 - Monitoring Engine
 - TCP Monitoring Server
+- Network Monitoring
 - REST API Services
 - Dashboard Interface
-- Alert Management
 - Historical Logging
-- Network Monitoring
-
-Successful completion of this test plan verifies that all major system components operate correctly when deployed as an integrated platform.
+- Alert Framework
 
 ---
 
@@ -40,10 +46,19 @@ Successful completion of this test plan verifies that all major system component
 core-image-aesd-raspberrypi4-64.rootfs.wic.bz2
 ```
 
+## Deployment Verification
+
 Manifest Verification:
 
 ```text
 aesd-monitor cortexa72 1.0
+```
+
+Build Verification:
+
+```text
+Attempted 4039 tasks
+All succeeded
 ```
 
 ---
@@ -56,10 +71,20 @@ Verify successful boot from the generated Yocto image.
 
 ## Procedure
 
-1. Flash generated image to SD card.
-2. Insert SD card into Raspberry Pi.
-3. Power on device.
-4. Observe console output.
+1. Insert flashed SD card.
+2. Connect keyboard, monitor, and Ethernet.
+3. Apply power.
+4. Login to the system.
+
+## Validation Commands
+
+```bash
+uname -a
+```
+
+```bash
+hostname
+```
 
 ## Expected Result
 
@@ -67,13 +92,7 @@ Verify successful boot from the generated Yocto image.
 - Login prompt becomes available.
 - No kernel panic occurs.
 
-## Verification
-
-```bash
-uname -a
-```
-
-Result:
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -86,23 +105,23 @@ Notes:
 
 ## Objective
 
-Verify the monitoring application is installed on the target system.
+Verify monitoring application installation.
 
-## Procedure
-
-Verify application existence.
-
-## Commands
+## Validation Commands
 
 ```bash
 which aesd-monitor
 ```
 
+```bash
+find / -name aesd-monitor 2>/dev/null
+```
+
 ## Expected Result
 
-Application path is returned.
+Application executable is installed and accessible.
 
-Result:
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -115,13 +134,9 @@ Notes:
 
 ## Objective
 
-Verify automatic startup via systemd.
+Verify automatic startup and execution through systemd.
 
-## Procedure
-
-Check service status after boot.
-
-## Commands
+## Validation Commands
 
 ```bash
 systemctl list-unit-files | grep aesd-monitor
@@ -131,13 +146,23 @@ systemctl list-unit-files | grep aesd-monitor
 systemctl status aesd-monitor
 ```
 
+```bash
+systemctl is-enabled aesd-monitor
+```
+
 ## Expected Result
 
 ```text
 active (running)
 ```
 
-Result:
+and
+
+```text
+enabled
+```
+
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -150,24 +175,22 @@ Notes:
 
 ## Objective
 
-Verify system monitoring functionality.
+Verify collection of system monitoring information.
 
-## Procedure
-
-Validate collection of:
+## Metrics
 
 - CPU Utilization
 - Memory Utilization
 - Disk Utilization
 - Load Average
-- Uptime
-- Hostname
+- System Uptime
+- Hostname Information
 
 ## Expected Result
 
-Monitoring data is successfully collected.
+Monitoring metrics are collected correctly.
 
-Result:
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -180,11 +203,9 @@ Notes:
 
 ## Objective
 
-Verify network monitoring functionality.
+Verify collection of network monitoring information.
 
-## Procedure
-
-Validate collection of:
+## Metrics
 
 - Interface Status
 - IP Address Information
@@ -192,11 +213,25 @@ Validate collection of:
 - RX Statistics
 - TX Statistics
 
+## Validation Commands
+
+```bash
+ip addr
+```
+
+```bash
+ip route
+```
+
+```bash
+ping -c 4 google.com
+```
+
 ## Expected Result
 
-Network metrics are reported successfully.
+Network information is collected and reported correctly.
 
-Result:
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -205,15 +240,15 @@ Notes:
 
 ---
 
-# Test Case 6 - TCP Monitoring Service Validation
+# Test Case 6 - TCP Monitoring Server Validation
 
 ## Objective
 
-Verify operation of TCP monitoring server.
+Verify TCP monitoring service functionality.
 
 ## Procedure
 
-Connect a TCP client and submit requests.
+Connect to monitoring server using a client.
 
 ## Example Requests
 
@@ -226,11 +261,17 @@ GET_UPTIME
 GET_STATUS
 ```
 
+## Validation Commands
+
+```bash
+nc  
+```
+
 ## Expected Result
 
 Valid monitoring data is returned.
 
-Result:
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -239,117 +280,47 @@ Notes:
 
 ---
 
-# Test Case 7 - REST API Validation
+# Test Case 7 - REST API Service Validation
 
 ## Objective
 
-Verify REST API functionality.
+Verify REST API availability and operation.
 
-## Procedure
-
-Query API endpoints.
-
-## Example Endpoints
-
-```text
-/api/system
-/api/cpu
-/api/memory
-/api/disk
-/api/load
-/api/uptime
-/api/alerts
-```
-
-## Expected Result
-
-Valid JSON responses returned.
-
-Result:
-
-- [ ] Pass
-- [ ] Fail
-
-Notes:
-
----
-
-# Test Case 8 - Dashboard Validation
-
-## Objective
-
-Verify dashboard functionality.
-
-## Procedure
-
-Open dashboard in browser.
-
-Verify display of:
-
-- CPU Metrics
-- Memory Metrics
-- Disk Metrics
-- Load Metrics
-- Network Status
-- Alert Information
-
-## Expected Result
-
-Dashboard loads successfully and displays current monitoring information.
-
-Result:
-
-- [ ] Pass
-- [ ] Fail
-
-Notes:
-
----
-
-# Test Case 9 - Logging Validation
-
-## Objective
-
-Verify logging functionality.
-
-## Procedure
-
-Review application logs.
-
-## Commands
+## Validation Commands
 
 ```bash
-journalctl -u aesd-monitor
+curl http://localhost:8080/api/system
+```
+
+```bash
+curl http://localhost:8080/api/cpu
+```
+
+```bash
+curl http://localhost:8080/api/memory
+```
+
+```bash
+curl http://localhost:8080/api/disk
+```
+
+```bash
+curl http://localhost:8080/api/load
+```
+
+```bash
+curl http://localhost:8080/api/uptime
+```
+
+```bash
+curl http://localhost:8080/api/alerts
 ```
 
 ## Expected Result
 
-Monitoring activity is logged successfully.
+All endpoints respond successfully and return valid JSON.
 
-Result:
-
-- [ ] Pass
-- [ ] Fail
-
-Notes:
-
----
-
-# Test Case 10 - Alert Framework Validation
-
-## Objective
-
-Verify alert generation functionality.
-
-## Procedure
-
-Generate threshold conditions and monitor produced alerts.
-
-## Expected Result
-
-Alert conditions are detected and reported.
-
-Result:
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -358,71 +329,25 @@ Notes:
 
 ---
 
-# Integration Test Summary
+# Test Case 8 - REST API Endpoint Verification
 
-| Test Case | Result |
-|-----------|---------|
-| Raspberry Pi Boot | |
-| Application Installation | |
-| systemd Service | |
-| Monitoring Engine | |
-| Network Monitoring | |
-| TCP Service | |
-| REST API | |
-| Dashboard | |
-| Logging | |
-| Alert Framework | |
+## Endpoint Matrix
 
----
-
-# Definition of Done Verification
-
-The following conditions must be satisfied prior to closure of this issue:
-
-- [ ] Raspberry Pi image boots successfully
-- [ ] aesd-monitor installed
-- [ ] aesd-monitor service running
-- [ ] System metrics collected
-- [ ] Network metrics collected
-- [ ] TCP monitoring operational
-- [ ] REST API operational
-- [ ] Dashboard operational
-- [ ] Logging operational
-- [ ] Alert framework operational
-- [ ] Test evidence collected
-- [ ] Integration test summary completed
-
-## Verification Status
-
-- [ ] Definition of Done Verified
-
-
-# REST API Endpoint Validation
-Additional Tests for Endpoint Verification 
-## Objective
-
-Verify that all implemented REST API endpoints respond correctly and return valid monitoring information.
+| Endpoint | Verification |
+|-----------|-------------|
+| /api/system | ☐ Pass ☐ Fail |
+| /api/cpu | ☐ Pass ☐ Fail |
+| /api/memory | ☐ Pass ☐ Fail |
+| /api/disk | ☐ Pass ☐ Fail |
+| /api/load | ☐ Pass ☐ Fail |
+| /api/uptime | ☐ Pass ☐ Fail |
+| /api/alerts | ☐ Pass ☐ Fail |
 
 ---
 
-## Endpoint Test Matrix
+## Endpoint Validation Procedures
 
-| Endpoint | Purpose | Result |
-|-----------|-----------|---------|
-| /api/system | Overall system information | ☐ Pass ☐ Fail |
-| /api/cpu | CPU utilization metrics | ☐ Pass ☐ Fail |
-| /api/memory | Memory utilization metrics | ☐ Pass ☐ Fail |
-| /api/disk | Disk utilization metrics | ☐ Pass ☐ Fail |
-| /api/load | System load average | ☐ Pass ☐ Fail |
-| /api/uptime | System uptime | ☐ Pass ☐ Fail |
-| /api/network | Network monitoring statistics | ☐ Pass ☐ Fail |
-| /api/alerts | Active alert information | ☐ Pass ☐ Fail |
-
----
-
-## Test Procedure
-
-### Verify API Service Availability
+### System Endpoint
 
 ```bash
 curl http://localhost:8080/api/system
@@ -430,8 +355,13 @@ curl http://localhost:8080/api/system
 
 Expected Result:
 
-- HTTP response received
 - Valid JSON returned
+- System information present
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
 
 ---
 
@@ -443,18 +373,12 @@ curl http://localhost:8080/api/cpu
 
 Expected Result:
 
-```json
-{
-    "cpu_usage": ""
-}
-```
+- CPU utilization data returned
 
 Result:
 
 - [ ] Pass
 - [ ] Fail
-
-Notes:
 
 ---
 
@@ -466,18 +390,12 @@ curl http://localhost:8080/api/memory
 
 Expected Result:
 
-```json
-{
-    "memory_usage": ""
-}
-```
+- Memory utilization data returned
 
 Result:
 
 - [ ] Pass
 - [ ] Fail
-
-Notes:
 
 ---
 
@@ -489,18 +407,12 @@ curl http://localhost:8080/api/disk
 
 Expected Result:
 
-```json
-{
-    "disk_usage": ""
-}
-```
+- Disk utilization data returned
 
 Result:
 
 - [ ] Pass
 - [ ] Fail
-
-Notes:
 
 ---
 
@@ -512,18 +424,12 @@ curl http://localhost:8080/api/load
 
 Expected Result:
 
-```json
-{
-    "load_average": ""
-}
-```
+- Load average returned
 
 Result:
 
 - [ ] Pass
 - [ ] Fail
-
-Notes:
 
 ---
 
@@ -535,43 +441,12 @@ curl http://localhost:8080/api/uptime
 
 Expected Result:
 
-```json
-{
-    "uptime": ""
-}
-```
+- System uptime returned
 
 Result:
 
 - [ ] Pass
 - [ ] Fail
-
-Notes:
-
----
-
-### Network Endpoint
-
-```bash
-curl http://localhost:8080/api/network
-```
-
-Expected Result:
-
-JSON response includes:
-
-- Interface
-- IP Address
-- RX Statistics
-- TX Statistics
-- Connectivity Status
-
-Result:
-
-- [ ] Pass
-- [ ] Fail
-
-Notes:
 
 ---
 
@@ -583,9 +458,40 @@ curl http://localhost:8080/api/alerts
 
 Expected Result:
 
-Current alert information returned.
+- Alert status information returned
 
 Result:
+
+- [ ] Pass
+- [ ] Fail
+
+---
+
+# Test Case 9 - Dashboard Validation
+
+## Objective
+
+Verify dashboard functionality.
+
+## Procedure
+
+Open dashboard in browser.
+
+## Verify
+
+- CPU Metrics Displayed
+- Memory Metrics Displayed
+- Disk Metrics Displayed
+- Load Metrics Displayed
+- Uptime Displayed
+- Network Information Displayed
+- Alert Information Displayed
+
+## Expected Result
+
+Dashboard loads successfully and displays current monitoring information.
+
+## Result
 
 - [ ] Pass
 - [ ] Fail
@@ -594,10 +500,139 @@ Notes:
 
 ---
 
-## Endpoint Testing Summary
+# Test Case 10 - Historical Logging Validation
 
-- [ ] All REST API endpoints operational
-- [ ] Valid JSON returned for all endpoints
-- [ ] Endpoint responses match dashboard values
-- [ ] No unexpected errors observed
+## Objective
 
+Verify logging functionality.
+
+## Validation Commands
+
+```bash
+journalctl -u aesd-monitor
+```
+
+```bash
+journalctl -u aesd-monitor -n 50
+```
+
+## Expected Result
+
+Monitoring activity is logged successfully.
+
+## Result
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+# Test Case 11 - Alert Framework Validation
+
+## Objective
+
+Verify alert generation functionality.
+
+## Procedure
+
+Generate threshold conditions and monitor system response.
+
+## Verify
+
+- Alert generated
+- Alert recorded
+- Alert displayed
+- Recovery notification generated (if applicable)
+
+## Expected Result
+
+Alert framework operates correctly.
+
+## Result
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+# Test Evidence Collection
+
+## Screenshots
+
+- [ ] Raspberry Pi boot screen
+- [ ] Pi login prompt
+- [ ] systemctl status aesd-monitor
+- [ ] Dashboard screenshot
+- [ ] REST API responses
+- [ ] Alert verification
+- [ ] Network monitoring verification
+
+## Command Output Collection
+
+- [ ] uname -a
+- [ ] systemctl status aesd-monitor
+- [ ] journalctl -u aesd-monitor
+- [ ] curl endpoint responses
+
+---
+
+# Test Summary
+
+| Test Case | Result |
+|------------|---------|
+| Raspberry Pi Boot | |
+| Application Installation | |
+| systemd Startup | |
+| Monitoring Engine | |
+| Network Monitoring | |
+| TCP Service | |
+| REST API Service | |
+| REST API Endpoints | |
+| Dashboard | |
+| Historical Logging | |
+| Alert Framework | |
+
+---
+
+# Final Validation
+
+## Success Criteria
+
+The project is considered successfully validated when:
+
+- [ ] Raspberry Pi boots successfully
+- [ ] Application installed successfully
+- [ ] systemd service enabled
+- [ ] systemd service running
+- [ ] Monitoring metrics collected
+- [ ] Network metrics collected
+- [ ] TCP monitoring operational
+- [ ] REST API operational
+- [ ] Dashboard operational
+- [ ] Historical logging operational
+- [ ] Alert framework operational
+- [ ] Test evidence collected
+- [ ] Test summary completed
+
+---
+
+# Test Completion Verification
+
+**Test Execution Date:** __________________
+
+**Executed By:** Patrice Renee Emery
+
+**Result:**
+
+- [ ] PASS
+- [ ] FAIL
+
+## Verification Statement
+
+The Embedded System Monitoring and Device Health Management Service has been tested against the procedures defined in this document. All required functionality has been validated and verified against project requirements.
+
+**Tester Signature:** __________________
