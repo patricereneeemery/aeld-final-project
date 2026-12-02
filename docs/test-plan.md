@@ -1,4 +1,4 @@
-# Sprint 3 System Integration Test Plan
+# System Integration Test Plan
 
 ## Objective
 
