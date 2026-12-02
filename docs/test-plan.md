@@ -395,3 +395,209 @@ The following conditions must be satisfied prior to closure of this issue:
 ## Verification Status
 
 - [ ] Definition of Done Verified
+
+
+# REST API Endpoint Validation
+Additional Tests for Endpoint Verification 
+## Objective
+
+Verify that all implemented REST API endpoints respond correctly and return valid monitoring information.
+
+---
+
+## Endpoint Test Matrix
+
+| Endpoint | Purpose | Result |
+|-----------|-----------|---------|
+| /api/system | Overall system information | ☐ Pass ☐ Fail |
+| /api/cpu | CPU utilization metrics | ☐ Pass ☐ Fail |
+| /api/memory | Memory utilization metrics | ☐ Pass ☐ Fail |
+| /api/disk | Disk utilization metrics | ☐ Pass ☐ Fail |
+| /api/load | System load average | ☐ Pass ☐ Fail |
+| /api/uptime | System uptime | ☐ Pass ☐ Fail |
+| /api/network | Network monitoring statistics | ☐ Pass ☐ Fail |
+| /api/alerts | Active alert information | ☐ Pass ☐ Fail |
+
+---
+
+## Test Procedure
+
+### Verify API Service Availability
+
+```bash
+curl http://localhost:8080/api/system
+```
+
+Expected Result:
+
+- HTTP response received
+- Valid JSON returned
+
+---
+
+### CPU Endpoint
+
+```bash
+curl http://localhost:8080/api/cpu
+```
+
+Expected Result:
+
+```json
+{
+    "cpu_usage": ""
+}
+```
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+### Memory Endpoint
+
+```bash
+curl http://localhost:8080/api/memory
+```
+
+Expected Result:
+
+```json
+{
+    "memory_usage": ""
+}
+```
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+### Disk Endpoint
+
+```bash
+curl http://localhost:8080/api/disk
+```
+
+Expected Result:
+
+```json
+{
+    "disk_usage": ""
+}
+```
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+### Load Endpoint
+
+```bash
+curl http://localhost:8080/api/load
+```
+
+Expected Result:
+
+```json
+{
+    "load_average": ""
+}
+```
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+### Uptime Endpoint
+
+```bash
+curl http://localhost:8080/api/uptime
+```
+
+Expected Result:
+
+```json
+{
+    "uptime": ""
+}
+```
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+### Network Endpoint
+
+```bash
+curl http://localhost:8080/api/network
+```
+
+Expected Result:
+
+JSON response includes:
+
+- Interface
+- IP Address
+- RX Statistics
+- TX Statistics
+- Connectivity Status
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+### Alerts Endpoint
+
+```bash
+curl http://localhost:8080/api/alerts
+```
+
+Expected Result:
+
+Current alert information returned.
+
+Result:
+
+- [ ] Pass
+- [ ] Fail
+
+Notes:
+
+---
+
+## Endpoint Testing Summary
+
+- [ ] All REST API endpoints operational
+- [ ] Valid JSON returned for all endpoints
+- [ ] Endpoint responses match dashboard values
+- [ ] No unexpected errors observed
+
