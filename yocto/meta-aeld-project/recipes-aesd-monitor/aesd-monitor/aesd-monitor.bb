@@ -1,6 +1,6 @@
 SUMMARY = "System and Device Health Monitoring Platform"
 
-DESCRIPTION = "Embedded Linux monitoring platform providing system health monitoring, REST API services, alerting, logging, and dashboard visualization."
+DESCRIPTION = "Embedded Linux monitoring platform providing device system health monitoring, REST API services, alerting, logging, and dashboard visualization."
 
 LICENSE = "MIT"
 
@@ -38,27 +38,28 @@ do_install() {
         ${WORKDIR}/aesd-monitor.service \
         ${D}${systemd_system_unitdir}/aesd-monitor.service
 
-    install -d \
-        ${D}/usr/share/aesd-monitor/dashboard
+    #
+    # Dashboard files installed where the application expects them
+    #
+    install -d ${D}/dashboard
 
     install -m 0644 \
         ${S}/dashboard/index.html \
-        ${D}/usr/share/aesd-monitor/dashboard/
+        ${D}/dashboard/
 
     install -m 0644 \
         ${S}/dashboard/style.css \
-        ${D}/usr/share/aesd-monitor/dashboard/
+        ${D}/dashboard/
 
     install -m 0644 \
         ${S}/dashboard/dashboard.js \
-        ${D}/usr/share/aesd-monitor/dashboard/
+        ${D}/dashboard/
 }
 
 FILES:${PN} += "\
     ${bindir}/aesd-monitor \
     ${systemd_system_unitdir}/aesd-monitor.service \
-    /usr/share/aesd-monitor/dashboard/* \
+    /dashboard/* \
 "
 
 SYSTEMD_SERVICE:${PN} = "aesd-monitor.service"
-
