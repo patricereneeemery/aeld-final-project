@@ -87,6 +87,17 @@ async function loadAlerts()
     const data =
         await response.json();
 
+    const status =
+        document.getElementById(
+            'alert-status');
+
+    status.innerHTML =
+        `<strong>Current Alert Status</strong><br>
+         CPU Alert: ${data.cpu_alert ? 'ACTIVE' : 'INACTIVE'}<br>
+         Memory Alert: ${data.memory_alert ? 'ACTIVE' : 'INACTIVE'}<br>
+         Disk Alert: ${data.disk_alert ? 'ACTIVE' : 'INACTIVE'}<br>
+         Load Alert: ${data.load_alert ? 'ACTIVE' : 'INACTIVE'}`;
+
     const filter =
         document.getElementById(
             'severity-filter').value;
@@ -129,7 +140,8 @@ async function loadAlerts()
 
         list.appendChild(item);
     });
-}
+}     
+
 
 async function refreshDashboard()
 {

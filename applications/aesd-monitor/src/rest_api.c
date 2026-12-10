@@ -1,6 +1,7 @@
 #include "rest_api.h"
 #include "monitor.h"
 #include "network.h"
+#include "alerts.h"
 
 #include <stdlib.h>
 #include <arpa/inet.h>
@@ -151,8 +152,16 @@ static void send_alerts_response(
             "Content-Type: application/json\r\n"
             "\r\n"
             "{"
+            "\"cpu_alert\":%s,"
+            "\"memory_alert\":%s,"
+            "\"disk_alert\":%s,"
+            "\"load_alert\":%s,"
             "\"alerts\":[]"
-            "}");
+            "}",
+            cpu_alert_is_active() ? "true" : "false",
+            memory_alert_is_active() ? "true" : "false",
+            disk_alert_is_active() ? "true" : "false",
+            load_alert_is_active() ? "true" : "false");
 
         send(
             client_fd,
@@ -163,11 +172,19 @@ static void send_alerts_response(
         return;
     }
 
-    alerts[0] = '\0';
-
-    strcat(
-        alerts,
-        "{\"alerts\":[");
+    snprintf(
+    alerts,
+    sizeof(alerts),
+    "{"
+    "\"cpu_alert\":%s,"
+    "\"memory_alert\":%s,"
+    "\"disk_alert\":%s,"
+    "\"load_alert\":%s,"
+    "\"alerts\":[",
+    cpu_alert_is_active() ? "true" : "false",
+    memory_alert_is_active() ? "true" : "false",
+    disk_alert_is_active() ? "true" : "false",
+    load_alert_is_active() ? "true" : "false");
 
     while (fgets(
                line,
