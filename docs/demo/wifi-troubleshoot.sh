@@ -1,52 +1,70 @@
 #!/bin/bash
 
-echo ""
+pause() {
+    echo ""
+    echo "Press ENTER to continue..."
+    read dummy < /dev/tty
+}
+
+clear
+
 echo "========================================="
-echo "AESD PI WIFI TROUBLESHOOTING"
+echo "WIFI TROUBLESHOOTING"
 echo "========================================="
 echo ""
 
-echo "1. INTERFACES"
+pause
+
+echo "1. ALL NETWORK INTERFACES"
+echo "-----------------------------------------"
 ip addr
 
-echo ""
-read -p "Press Enter to continue..."
+pause
 
-echo "2. WLAN STATUS"
+echo "2. WLAN0 STATUS"
+echo "-----------------------------------------"
 ip addr show wlan0
 
+pause
+
+echo "3. WIFI NETWORK DISCOVERY"
+echo "-----------------------------------------"
 echo ""
-read -p "Press Enter to continue..."
-
-echo "3. WPA SUPPLICANT STATUS"
-systemctl status wpa_supplicant --no-pager
-
+echo "If your SSID is missing here,"
+echo "check the hotspot/router first."
 echo ""
-read -p "Press Enter to continue..."
 
-echo "4. WPA CONFIGURATION"
-cat /etc/wpa_supplicant.conf
-
-echo ""
-read -p "Press Enter to continue..."
-
-echo "5. SCAN FOR WIFI NETWORKS"
 iw dev wlan0 scan | grep SSID
 
-echo ""
-echo "IMPORTANT:"
-echo "If your SSID is missing, stop and check the hotspot/router."
+pause
 
-echo ""
-read -p "Press Enter to continue..."
+echo "4. CURRENT ASSOCIATION STATUS"
+echo "-----------------------------------------"
 
-echo "6. CURRENT WIFI LINK"
 iw dev wlan0 link
 
-echo ""
-read -p "Press Enter to continue..."
+pause
+
+echo "5. WPA CONFIGURATION"
+echo "-----------------------------------------"
+
+if [ -f /etc/wpa_supplicant.conf ]; then
+    cat /etc/wpa_supplicant.conf
+else
+    echo "/etc/wpa_supplicant.conf not found"
+fi
+
+pause
+
+echo "6. WPA SUPPLICANT STATUS"
+echo "-----------------------------------------"
+
+systemctl status wpa_supplicant --no-pager 2>/dev/null || true
+
+pause
 
 echo "7. RESTART WPA SUPPLICANT"
+echo "-----------------------------------------"
 
 killall wpa_supplicant 2>/dev/null
 
@@ -57,33 +75,40 @@ wpa_supplicant -B \
 sleep 10
 
 echo ""
-echo "Link Status:"
+echo "ASSOCIATION STATUS:"
+echo ""
+
 iw dev wlan0 link
 
-echo ""
-read -p "Press Enter to continue..."
+pause
 
 echo "8. DHCP REQUEST"
+echo "-----------------------------------------"
+
 udhcpc -i wlan0
 
-echo ""
-read -p "Press Enter to continue..."
+pause
 
-echo "9. VERIFY IP ADDRESS"
+echo "9. VERIFY ADDRESS"
+echo "-----------------------------------------"
+
 ip addr show wlan0
 
-echo ""
-read -p "Press Enter to continue..."
+pause
 
 echo "10. VERIFY CONNECTIVITY"
+echo "-----------------------------------------"
+
 ping -c 4 8.8.8.8
 
-echo ""
-read -p "Press Enter to continue..."
+pause
 
 echo "11. VERIFY DNS"
+echo "-----------------------------------------"
+
 ping -c 4 google.com
 
 echo ""
-echo "DONE"
+echo "========================================="
+echo "COMPLETE"
 echo "========================================="
