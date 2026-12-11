@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 echo ""
 echo "========================================="
@@ -7,130 +7,82 @@ echo "========================================="
 echo ""
 
 echo "1. INTERFACES"
-echo "-----------------------------------------"
 ip addr
 
 echo ""
 read -p "Press Enter to continue..."
 
-echo ""
 echo "2. WLAN STATUS"
-echo "-----------------------------------------"
 ip addr show wlan0
 
 echo ""
 read -p "Press Enter to continue..."
 
-echo ""
 echo "3. WPA SUPPLICANT STATUS"
-echo "-----------------------------------------"
 systemctl status wpa_supplicant --no-pager
 
 echo ""
 read -p "Press Enter to continue..."
 
-echo ""
 echo "4. WPA CONFIGURATION"
-echo "-----------------------------------------"
 cat /etc/wpa_supplicant.conf
 
 echo ""
 read -p "Press Enter to continue..."
 
-echo ""
 echo "5. SCAN FOR WIFI NETWORKS"
-echo "-----------------------------------------"
 iw dev wlan0 scan | grep SSID
+
+echo ""
+echo "IMPORTANT:"
+echo "If your SSID is missing, stop and check the hotspot/router."
 
 echo ""
 read -p "Press Enter to continue..."
 
-echo ""
 echo "6. CURRENT WIFI LINK"
-echo "-----------------------------------------"
 iw dev wlan0 link
 
 echo ""
 read -p "Press Enter to continue..."
 
-echo ""
-echo "7. START WPA SUPPLICANT"
-echo "-----------------------------------------"
-wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant.conf
+echo "7. RESTART WPA SUPPLICANT"
 
-sleep 5
+killall wpa_supplicant 2>/dev/null
+
+wpa_supplicant -B \
+    -i wlan0 \
+    -c /etc/wpa_supplicant.conf
+
+sleep 10
 
 echo ""
-echo "Press Enter to continue..."
-read
+echo "Link Status:"
+iw dev wlan0 link
 
 echo ""
-echo "8. OBTAIN DHCP LEASE"
-echo "-----------------------------------------"
+read -p "Press Enter to continue..."
+
+echo "8. DHCP REQUEST"
 udhcpc -i wlan0
 
-sleep 5
-
 echo ""
-echo "Press Enter to continue..."
-read
+read -p "Press Enter to continue..."
 
-echo ""
-echo "9. VERIFY ADDRESS"
-echo "-----------------------------------------"
+echo "9. VERIFY IP ADDRESS"
 ip addr show wlan0
 
 echo ""
-echo "Press Enter to continue..."
-read
+read -p "Press Enter to continue..."
 
-echo ""
 echo "10. VERIFY CONNECTIVITY"
-echo "-----------------------------------------"
-
-echo ""
-echo "Ping Gateway/Internet"
 ping -c 4 8.8.8.8
 
 echo ""
-echo "Press Enter to continue..."
-read
+read -p "Press Enter to continue..."
 
-echo ""
 echo "11. VERIFY DNS"
-echo "-----------------------------------------"
-
 ping -c 4 google.com
-
-echo ""
-echo "Press Enter to continue..."
-read
-
-echo ""
-echo "12. WPA FILES"
-echo "-----------------------------------------"
-
-find /etc -iname "*wifi*" -o -iname "*wpa*" -o -iname "*connman*"
-
-echo ""
-echo "Press Enter to continue..."
-read
-
-echo ""
-echo "13. ENABLE WPA SUPPLICANT"
-echo "-----------------------------------------"
-
-systemctl is-enabled wpa_supplicant
-
-echo ""
-echo "If disabled:"
-echo ""
-echo "    systemctl enable wpa_supplicant"
-echo ""
-echo "or"
-echo ""
-echo "    systemctl enable wpa_supplicant@wlan0"
-echo ""
 
 echo ""
 echo "DONE"
