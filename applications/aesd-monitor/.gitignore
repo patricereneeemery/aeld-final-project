@@ -6,3 +6,6 @@ aesd-monitor
 
 # Runtime logs
 *.log
+
+# Runtime databases
+alerts.db
