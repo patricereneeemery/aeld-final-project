@@ -14,15 +14,15 @@ SRCS=src/main.c \
      src/alerts.c \
      src/monitor_thread.c \
      src/network.c \
-     src/rest_api.c
-
+     src/rest_api.c \
+     src/database.c
 
 OBJS=$(SRCS:.c=.o)
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $^
+	$(CC) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $^ -lsqlite3
 
 clean:
 	rm -f $(TARGET) $(OBJS)

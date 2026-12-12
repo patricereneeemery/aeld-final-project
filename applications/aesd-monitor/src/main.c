@@ -1,6 +1,7 @@
 #include <pthread.h>
 #include <stdio.h>
 
+#include "database.h"
 #include "rest_api.h"
 #include "network.h"
 #include "alerts.h"
@@ -13,6 +14,12 @@ int main(void)
     pthread_t monitor_thread;
     pthread_t rest_thread;
     printf("aesd-monitor starting\n");
+ 
+   if (database_init() != 0)
+   {
+        fprintf(stderr, "Database initialization failed\n");
+   }
+
 
     char ip[64];
     char status[32];
