@@ -1,7 +1,8 @@
 # AESD Final Project
 ## DEMO VEDEO:
 https://youtu.be/xQtvR2CYYpY
-
+## Direct Download:
+aeld-final-project/docs/demo/demo-video.mp4
 
 ## Embedded System Monitoring and Health Management Service
 
