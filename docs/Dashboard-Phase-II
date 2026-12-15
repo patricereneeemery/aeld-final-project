@@ -1,0 +1,23 @@
+## Future Planned Dashboard Expansion Implementation
+
+AESD Monitoring Dashboard
+
+CPU:                    11%
+Memory:                 42%
+Temperature:            38C
+
+Connected Devices:      4
+
+Devices:
+--------------------------------
+aesd-pi          Online
+Ubuntu           Online
+Galaxy-S21       Online
+SteamDeck        Offline
+
+Network Traffic:
+RX: 2.4 GB
+TX: 820 MB
+
+Active Alerts:
+None
