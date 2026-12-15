@@ -1,0 +1,41 @@
+## Future Planned Architecture
+
++----------------------+
+| System Monitoring    |
++----------------------+
+          |
+          +--> CPU
+          +--> Memory
+          +--> Disk
+          +--> Temperature
+          +--> Network Interfaces
+
++----------------------+
+| Device Discovery     |
++----------------------+
+          |
+          +--> Clients
+          +--> Hostnames
+          +--> IP Addresses
+          +--> MAC Addresses
+
++----------------------+
+| Network Management   |
++----------------------+
+          |
+          +--> DHCP Leases
+          +--> Firewall Policies
+          +--> VPN Status
+          +--> Traffic Statistics
+
++----------------------+
+| SQLite               |
++----------------------+
+
++----------------------+
+| REST API             |
++----------------------+
+
++----------------------+
+| Dashboard            |
++----------------------+
