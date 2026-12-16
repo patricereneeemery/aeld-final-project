@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static sqlite3 *g_db = NULL;
+static sqlite3 *database = NULL;
 
 static const char *CREATE_ALERTS_TABLE_SQL =
     "CREATE TABLE IF NOT EXISTS alerts ("
@@ -19,23 +19,23 @@ int database_init(void)
 {
     char *errmsg = NULL;
 
-    if (sqlite3_open("alerts.db", &g_db) != SQLITE_OK)
+    if (sqlite3_open("alerts.db", &database) != SQLITE_OK)
     {
         fprintf(stderr,
                 "database_init: failed to open database: %s\n",
-                sqlite3_errmsg(g_db));
+                sqlite3_errmsg(database));
 
-        if (g_db != NULL)
+        if (database != NULL)
         {
-            sqlite3_close(g_db);
-            g_db = NULL;
+            sqlite3_close(database);
+            database = NULL;
         }
 
         return -1;
     }
 
     if (sqlite3_exec(
-            g_db,
+            database,
             CREATE_ALERTS_TABLE_SQL,
             NULL,
             NULL,
@@ -47,8 +47,8 @@ int database_init(void)
 
         sqlite3_free(errmsg);
 
-        sqlite3_close(g_db);
-        g_db = NULL;
+        sqlite3_close(database);
+        database = NULL;
 
         return -1;
     }
@@ -56,100 +56,6 @@ int database_init(void)
     printf("SQLite database initialized\n");
 
     return 0;
-}
-
-
-int database_insert_alert(
-    const char *timestamp,
-    const char *severity,
-    const char *source,
-    const char *message)
-{
-
-    printf("INSERT FUNCTION CALLED\n");
-
-    sqlite3_stmt *stmt = NULL;
-
-    const char *sql =
-        "INSERT INTO alerts "
-        "(timestamp, severity, source, message) "
-        "VALUES (?, ?, ?, ?);";
-
-    if (g_database == NULL)
-    {
-        fprintf(stderr,
-                "ERROR: Database not initialized\n");
-
-        return -1;
-    }
-
-    if (sqlite3_prepare_v2(
-            g_database,
-            sql,
-            -1,
-            &stmt,
-            NULL) != SQLITE_OK)
-    {
-        fprintf(stderr,
-                "ERROR: Failed to prepare statement: %s\n",
-                sqlite3_errmsg(g_database));
-
-        return -1;
-    }
-
-    sqlite3_bind_text(stmt,
-                      1,
-                      timestamp,
-                      -1,
-                      SQLITE_TRANSIENT);
-
-    sqlite3_bind_text(stmt,
-                      2,
-                      severity,
-                      -1,
-                      SQLITE_TRANSIENT);
-
-    sqlite3_bind_text(stmt,
-                      3,
-                      source,
-                      -1,
-                      SQLITE_TRANSIENT);
-
-    sqlite3_bind_text(stmt,
-                      4,
-                      message,
-                      -1,
-                      SQLITE_TRANSIENT);
-
-    if (sqlite3_step(stmt) != SQLITE_DONE)
-    {
-        fprintf(stderr,
-                "ERROR: Failed to insert alert: %s\n",
-                sqlite3_errmsg(g_database));
-
-        sqlite3_finalize(stmt);
-        stmt = NULL;
-
-        return -1;
-    }
-
-    sqlite3_finalize(stmt);
-    stmt = NULL;
-    
-    printf("INSERT SUCCESSFUL\n");
-    return 0;
-}
-
-
-void database_close(void)
-{
-    if (g_db != NULL)
-    {
-        sqlite3_close(g_db);
-        g_db = NULL;
-
-        printf("SQLite database closed\n");
-    }
 }
 
 int database_insert_alert(
@@ -166,7 +72,7 @@ int database_insert_alert(
         "(timestamp, alert_type, severity, source, message) "
         "VALUES (?, ?, ?, ?, ?);";
 
-    if (g_db == NULL)
+    if (database == NULL)
     {
         fprintf(stderr,
                 "database_insert_alert: database not initialized\n");
@@ -174,7 +80,7 @@ int database_insert_alert(
     }
 
     if (sqlite3_prepare_v2(
-            g_db,
+            database,
             sql,
             -1,
             &stmt,
@@ -182,7 +88,7 @@ int database_insert_alert(
     {
         fprintf(stderr,
                 "database_insert_alert: prepare failed: %s\n",
-                sqlite3_errmsg(g_db));
+                sqlite3_errmsg(database));
 
         return -1;
     }
@@ -226,7 +132,7 @@ int database_insert_alert(
     {
         fprintf(stderr,
                 "database_insert_alert: insert failed: %s\n",
-                sqlite3_errmsg(g_db));
+                sqlite3_errmsg(database));
 
         sqlite3_finalize(stmt);
         return -1;
@@ -235,4 +141,15 @@ int database_insert_alert(
     sqlite3_finalize(stmt);
 
     return 0;
+}
+
+void database_close(void)
+{
+    if (database != NULL)
+    {
+        sqlite3_close(database);
+        database = NULL;
+
+        printf("SQLite database closed\n");
+    }
 }

@@ -13,11 +13,6 @@
 int database_init(void);
 
 /*
- * Close database connection.
- */
-void database_close(void);
-
-/*
  * Insert alert record.
  *
  * Returns:
@@ -31,5 +26,10 @@ int database_insert_alert(
     const char *source,
     const char *message
 );
+
+/*
+ * Close database connection.
+ */
+void database_close(void);
 
 #endif /* DATABASE_H */
