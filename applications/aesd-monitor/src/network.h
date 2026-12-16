@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+const char *get_primary_interface(void);
 int get_ip_address(
     const char *interface,
     char *ip_address,

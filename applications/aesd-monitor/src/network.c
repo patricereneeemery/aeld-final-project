@@ -6,6 +6,57 @@
 #include <stdio.h>
 #include <string.h>
 
+
+const char *get_primary_interface(void)
+{
+    struct ifaddrs *ifaddr;
+    struct ifaddrs *ifa;
+
+    int eth0_up = 0;
+    int wlan0_up = 0;
+
+    if (getifaddrs(&ifaddr) == -1)
+    {
+        return "lo";
+    }
+
+    for (ifa = ifaddr;
+         ifa != NULL;
+         ifa = ifa->ifa_next)
+    {
+        if (ifa->ifa_name == NULL)
+        {
+            continue;
+        }
+
+        if ((strcmp(ifa->ifa_name, "eth0") == 0) &&
+            (ifa->ifa_flags & IFF_UP))
+        {
+            eth0_up = 1;
+        }
+
+        if ((strcmp(ifa->ifa_name, "wlan0") == 0) &&
+            (ifa->ifa_flags & IFF_UP))
+        {
+            wlan0_up = 1;
+        }
+    }
+
+    freeifaddrs(ifaddr);
+
+    if (eth0_up)
+    {
+        return "eth0";
+    }
+
+    if (wlan0_up)
+    {
+        return "wlan0";
+    }
+
+    return "lo";
+}
+
 int get_ip_address(
     const char *interface,
     char *ip_address,

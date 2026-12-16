@@ -15,11 +15,13 @@ int main(void)
     pthread_t monitor_thread;
     pthread_t rest_thread;
 
+    char ip[64];
+    char status[32];
+
+    const char *interface;
+
     printf("aesd-monitor starting\n");
 
-    /*
-     * Initialize SQLite database.
-     */
     if (database_init() != 0)
     {
         fprintf(stderr,
@@ -27,29 +29,38 @@ int main(void)
         return EXIT_FAILURE;
     }
 
-    char ip[64];
-    char status[32];
+    interface = get_primary_interface();
+
+    printf("Using interface: %s\n",
+           interface);
 
     get_ip_address(
-        "wlan0",
+        interface,
         ip,
         sizeof(ip));
 
     get_interface_status(
-        "wlan0",
+        interface,
         status,
         sizeof(status));
 
     /*
      * Network Monitoring Validation
      *
-     * Uncomment during testing.
+     * Uncomment during testing to verify:
+     *
+     * - Interface Status
+     * - IP Address Detection
+     * - RX Statistics
+     * - TX Statistics
      */
 
-    // printf("WLAN0 Status: %s\n", status);
-    // printf("WLAN0 IP: %s\n", ip);
-    // printf("RX Bytes: %llu\n", get_rx_bytes("wlan0"));
-    // printf("TX Bytes: %llu\n", get_tx_bytes("wlan0"));
+    // printf("Status: %s\n", status);
+    // printf("IP: %s\n", ip);
+    // printf("RX Bytes: %llu\n",
+    //        get_rx_bytes(interface));
+    // printf("TX Bytes: %llu\n",
+    //        get_tx_bytes(interface));
 
     if (pthread_create(
             &monitor_thread,
@@ -80,20 +91,11 @@ int main(void)
         return EXIT_FAILURE;
     }
 
-    /*
-     * Start socket server.
-     */
     int server_status = server_run(9000);
 
-    /*
-     * Wait for worker threads.
-     */
     pthread_join(monitor_thread, NULL);
     pthread_join(rest_thread, NULL);
 
-    /*
-     * Clean shutdown.
-     */
     database_close();
 
     printf("aesd-monitor shutting down\n");

@@ -33,4 +33,3 @@ int database_insert_alert(
 );
 
 #endif /* DATABASE_H */
-
