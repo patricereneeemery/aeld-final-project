@@ -73,6 +73,9 @@ int main(void)
         fprintf(stderr,
                 "Failed to create REST API thread\n");
 
+        pthread_cancel(monitor_thread);
+        pthread_join(monitor_thread, NULL);
+
         database_close();
         return EXIT_FAILURE;
     }
