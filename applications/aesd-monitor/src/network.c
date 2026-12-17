@@ -6,6 +6,96 @@
 #include <stdio.h>
 #include <string.h>
 
+int get_interface_ip(
+    const char *interface,
+    int family,
+    char *address,
+    size_t size)
+{
+    struct ifaddrs *ifaddr = NULL;
+    struct ifaddrs *ifa;
+
+    const void *address_ptr;
+
+    if (address == NULL || size == 0)
+    {
+        return -1;
+    }
+
+    address[0] = '\0';
+
+    if (interface == NULL ||
+        interface[0] == '\0')
+    {
+        return -1;
+    }
+
+    if (family != AF_INET &&
+        family != AF_INET6)
+    {
+        return -1;
+    }
+
+    if (getifaddrs(&ifaddr) == -1)
+    {
+        perror("get_interface_ip: getifaddrs");
+        return -1;
+    }
+
+    for (ifa = ifaddr;
+         ifa != NULL;
+         ifa = ifa->ifa_next)
+    {
+        if (ifa->ifa_name == NULL ||
+            ifa->ifa_addr == NULL)
+        {
+            continue;
+        }
+
+        if (strcmp(ifa->ifa_name, interface) != 0 ||
+            ifa->ifa_addr->sa_family != family)
+        {
+            continue;
+        }
+
+        if (family == AF_INET)
+        {
+            const struct sockaddr_in *ipv4 =
+                (const struct sockaddr_in *)
+                    ifa->ifa_addr;
+
+            address_ptr = &ipv4->sin_addr;
+        }
+        else
+        {
+            const struct sockaddr_in6 *ipv6 =
+                (const struct sockaddr_in6 *)
+                    ifa->ifa_addr;
+
+            address_ptr = &ipv6->sin6_addr;
+        }
+
+        if (inet_ntop(
+                family,
+                address_ptr,
+                address,
+                (socklen_t)size) == NULL)
+        {
+            address[0] = '\0';
+
+            freeifaddrs(ifaddr);
+            return -1;
+        }
+
+        freeifaddrs(ifaddr);
+        return 0;
+    }
+
+    freeifaddrs(ifaddr);
+
+    return -1;
+}
+
 
 const char *get_primary_interface(void)
 {
@@ -62,8 +152,21 @@ int get_ip_address(
     char *ip_address,
     size_t size)
 {
-    struct ifaddrs *ifaddr;
+    struct ifaddrs *ifaddr = NULL;
     struct ifaddrs *ifa;
+
+    if (ip_address == NULL || size == 0)
+    {
+        return -1;
+    }
+
+    ip_address[0] = '\0';
+
+    if (interface == NULL ||
+        interface[0] == '\0')
+    {
+        return -1;
+    }
 
     if (getifaddrs(&ifaddr) == -1)
     {
@@ -74,42 +177,80 @@ int get_ip_address(
          ifa != NULL;
          ifa = ifa->ifa_next)
     {
-        if ((ifa->ifa_addr != NULL) &&
-            (ifa->ifa_addr->sa_family == AF_INET) &&
-            (strcmp(ifa->ifa_name,
-                    interface) == 0))
+        if (ifa->ifa_name == NULL ||
+            ifa->ifa_addr == NULL)
         {
-            struct sockaddr_in *addr =
-                (struct sockaddr_in *)
-                    ifa->ifa_addr;
+            continue;
+        }
 
-            inet_ntop(AF_INET,
-                      &addr->sin_addr,
-                      ip_address,
-                      size);
+        if (ifa->ifa_addr->sa_family != AF_INET ||
+            strcmp(ifa->ifa_name, interface) != 0)
+        {
+            continue;
+        }
 
+        const struct sockaddr_in *addr =
+            (const struct sockaddr_in *)
+                ifa->ifa_addr;
+
+        if (inet_ntop(
+                AF_INET,
+                &addr->sin_addr,
+                ip_address,
+                (socklen_t)size) != NULL)
+        {
             freeifaddrs(ifaddr);
-
             return 0;
         }
+
+        break;
     }
 
     freeifaddrs(ifaddr);
 
-    strncpy(ip_address,
+    ip_address[0] = '\0';
+
+    /*
+     * Preserve existing N/A behavior
+     * only when the buffer is large enough.
+     */
+    if (size >= sizeof("N/A"))
+    {
+        memcpy(
+            ip_address,
             "N/A",
-            size);
+            sizeof("N/A"));
+    }
 
     return -1;
 }
+
 
 int get_interface_status(
     const char *interface,
     char *status,
     size_t size)
 {
-    struct ifaddrs *ifaddr;
+    struct ifaddrs *ifaddr = NULL;
     struct ifaddrs *ifa;
+
+    const char *state = "UNKNOWN";
+
+    int found = 0;
+    int written;
+
+    if (status == NULL || size == 0)
+    {
+        return -1;
+    }
+
+    status[0] = '\0';
+
+    if (interface == NULL ||
+        interface[0] == '\0')
+    {
+        return -1;
+    }
 
     if (getifaddrs(&ifaddr) == -1)
     {
@@ -120,71 +261,81 @@ int get_interface_status(
          ifa != NULL;
          ifa = ifa->ifa_next)
     {
-        if ((ifa->ifa_name != NULL) &&
-            (strcmp(ifa->ifa_name,
-                    interface) == 0))
+        if (ifa->ifa_name == NULL)
         {
-            if (ifa->ifa_flags & IFF_UP)
-            {
-                strncpy(status,
-                        "UP",
-                        size);
-            }
-            else
-            {
-                strncpy(status,
-                        "DOWN",
-                        size);
-            }
+            continue;
+        }
 
-            freeifaddrs(ifaddr);
+        if (strcmp(ifa->ifa_name, interface) == 0)
+        {
+            state =
+                (ifa->ifa_flags & IFF_UP)
+                ? "UP"
+                : "DOWN";
 
-            return 0;
+            found = 1;
+            break;
         }
     }
 
     freeifaddrs(ifaddr);
 
-    strncpy(status,
-            "UNKNOWN",
-            size);
+    written = snprintf(
+        status,
+        size,
+        "%s",
+        state);
 
-    return -1;
+    if (written < 0 ||
+        (size_t)written >= size)
+    {
+        status[0] = '\0';
+        return -1;
+    }
+
+    return found ? 0 : -1;
 }
+
+
+    
 
 unsigned long long get_rx_bytes(
     const char *interface)
 {
     FILE *fp;
-
     char line[512];
 
-    fp = fopen("/proc/net/dev",
-               "r");
+    if (interface == NULL ||
+        interface[0] == '\0')
+    {
+        return 0;
+    }
+
+    fp = fopen("/proc/net/dev", "r");
 
     if (fp == NULL)
     {
         return 0;
     }
 
-    while (fgets(line,
-                 sizeof(line),
-                 fp) != NULL)
+    while (fgets(
+               line,
+               sizeof(line),
+               fp) != NULL)
     {
         char if_name[32];
 
         unsigned long long rx_bytes;
 
-        if (sscanf(line,
-                   " %31[^:]: %llu",
-                   if_name,
-                   &rx_bytes) == 2)
+        if (sscanf(
+                line,
+                " %31[^:]: %llu",
+                if_name,
+                &rx_bytes) == 2)
         {
-            if (strcmp(if_name,
-                       interface) == 0)
+            if (strcmp(if_name, interface) == 0)
             {
                 fclose(fp);
-
                 return rx_bytes;
             }
         }
@@ -195,44 +346,69 @@ unsigned long long get_rx_bytes(
     return 0;
 }
 
+
 unsigned long long get_tx_bytes(
     const char *interface)
 {
     FILE *fp;
-
     char line[512];
 
-    fp = fopen("/proc/net/dev",
-               "r");
+    if (interface == NULL ||
+        interface[0] == '\0')
+    {
+        return 0;
+    }
+
+    fp = fopen("/proc/net/dev", "r");
 
     if (fp == NULL)
     {
         return 0;
     }
 
-    while (fgets(line,
-                 sizeof(line),
-                 fp) != NULL)
+    while (fgets(
+               line,
+               sizeof(line),
+               fp) != NULL)
     {
         char if_name[32];
 
-        unsigned long long rx_bytes;
-        unsigned long long tx_bytes;
+        unsigned long long counters[16];
 
-        if (sscanf(
-                line,
-                " %31[^:]: %llu %*u %*u %*u %*u %*u %*u %*u %llu",
-                if_name,
-                &rx_bytes,
-                &tx_bytes) == 3)
+        int matched = sscanf(
+            line,
+            " %31[^:]:"
+            " %llu %llu %llu %llu"
+            " %llu %llu %llu %llu"
+            " %llu %llu %llu %llu"
+            " %llu %llu %llu %llu",
+            if_name,
+            &counters[0],
+            &counters[1],
+            &counters[2],
+            &counters[3],
+            &counters[4],
+            &counters[5],
+            &counters[6],
+            &counters[7],
+            &counters[8],
+            &counters[9],
+            &counters[10],
+            &counters[11],
+            &counters[12],
+            &counters[13],
+            &counters[14],
+            &counters[15]);
+
+        if (matched == 17 &&
+            strcmp(if_name, interface) == 0)
         {
-            if (strcmp(if_name,
-                       interface) == 0)
-            {
-                fclose(fp);
+            fclose(fp);
 
-                return tx_bytes;
-            }
+            /*
+             * Index 8 contains TX bytes.
+             */
+            return counters[8];
         }
     }
 
@@ -240,6 +416,7 @@ unsigned long long get_tx_bytes(
 
     return 0;
 }
+
 /*
  * Discover Network Interfaces
  *
