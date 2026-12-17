@@ -15,7 +15,8 @@ SRCS=src/main.c \
      src/monitor_thread.c \
      src/network.c \
      src/rest_api.c \
-     src/database.c
+     src/database.c \
+     src/config.c
 
 OBJS=$(SRCS:.c=.o)
 

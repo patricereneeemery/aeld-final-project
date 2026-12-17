@@ -10,10 +10,9 @@
 /*
  * Alert State Variables
  *
- * Prevent duplicate alerts while a condition
- * remains active.
+ * Prevent duplicate alerts while a
+ * condition remains active.
  */
-
 static int cpu_alert_active = 0;
 static int memory_alert_active = 0;
 static int disk_alert_active = 0;
@@ -28,9 +27,9 @@ static int load_alert_active = 0;
  * 1. Text log file
  * 2. SQLite database
  *
- * Both destinations receive the same timestamp.
+ * Both destinations receive
+ * the same timestamp.
  */
-
 static void write_alert(
     const char *alert_type,
     const char *severity,
@@ -52,6 +51,7 @@ static void write_alert(
     {
         fprintf(stderr,
                 "Failed to obtain alert timestamp\n");
+
         return;
     }
 
@@ -61,6 +61,7 @@ static void write_alert(
     {
         fprintf(stderr,
                 "Failed to convert alert timestamp\n");
+
         return;
     }
 
@@ -72,23 +73,24 @@ static void write_alert(
     {
         fprintf(stderr,
                 "Failed to format alert timestamp\n");
+
         return;
     }
 
     /*
      * Write alert to text logfile.
      */
-
     fp = fopen(ALERT_LOGFILE, "a");
 
     if (fp != NULL)
     {
-        fprintf(fp,
-                "%s [%s] %s: %s\n",
-                timestamp,
-                severity,
-                alert_type,
-                message);
+        fprintf(
+            fp,
+            "%s [%s] %s: %s\n",
+            timestamp,
+            severity,
+            alert_type,
+            message);
 
         fclose(fp);
     }
@@ -101,7 +103,6 @@ static void write_alert(
     /*
      * Insert alert into SQLite.
      */
-
     result = database_insert_alert(
         timestamp,
         alert_type,
@@ -121,10 +122,21 @@ static void write_alert(
 /*
  * Check System Alerts
  *
- * Detect threshold crossings and recovery.
+ * Evaluates CPU, memory, disk,
+ * and system load metrics against
+ * configured monitoring thresholds.
+ *
+ * Detects threshold crossings
+ * and recovery conditions.
+ *
+ * Configuration is loaded once
+ * during application startup.
+ *
+ * Returns:
+ *  0 = Success
+ * -1 = Invalid configuration pointer
  */
-
-int check_alerts(void)
+int check_alerts(const monitor_config_t *config)
 {
     double cpu;
     double memory;
@@ -133,6 +145,20 @@ int check_alerts(void)
 
     char message[128];
 
+    /*
+     * Validate configuration pointer.
+     */
+    if (config == NULL)
+    {
+        fprintf(stderr,
+                "check_alerts: configuration is NULL\n");
+
+        return -1;
+    }
+
+    /*
+     * Collect Current System Metrics
+     */
     cpu = get_cpu_usage();
 
     memory = get_memory_usage_percent();
@@ -144,9 +170,11 @@ int check_alerts(void)
 
     /*
      * CPU Alert
+     *
+     * Generate warning when CPU usage
+     * exceeds the configured threshold.
      */
-
-    if ((cpu > CPU_THRESHOLD) &&
+    if ((cpu > config->cpu_threshold) &&
         (cpu_alert_active == 0))
     {
         snprintf(
@@ -155,7 +183,7 @@ int check_alerts(void)
             "CPU threshold exceeded "
             "(Current=%.2f Threshold=%.2f)",
             cpu,
-            CPU_THRESHOLD);
+            config->cpu_threshold);
 
         write_alert(
             "CPU_HIGH",
@@ -166,7 +194,10 @@ int check_alerts(void)
         cpu_alert_active = 1;
     }
 
-    if ((cpu <= CPU_THRESHOLD) &&
+    /*
+     * CPU Recovery
+     */
+    if ((cpu <= config->cpu_threshold) &&
         (cpu_alert_active == 1))
     {
         snprintf(
@@ -175,7 +206,7 @@ int check_alerts(void)
             "CPU utilization returned to normal "
             "(Current=%.2f Threshold=%.2f)",
             cpu,
-            CPU_THRESHOLD);
+            config->cpu_threshold);
 
         write_alert(
             "CPU_NORMAL",
@@ -190,8 +221,7 @@ int check_alerts(void)
     /*
      * Memory Alert
      */
-
-    if ((memory > MEMORY_THRESHOLD) &&
+    if ((memory > config->memory_threshold) &&
         (memory_alert_active == 0))
     {
         snprintf(
@@ -200,7 +230,7 @@ int check_alerts(void)
             "Memory threshold exceeded "
             "(Current=%.2f Threshold=%.2f)",
             memory,
-            MEMORY_THRESHOLD);
+            config->memory_threshold);
 
         write_alert(
             "MEMORY_HIGH",
@@ -211,7 +241,10 @@ int check_alerts(void)
         memory_alert_active = 1;
     }
 
-    if ((memory <= MEMORY_THRESHOLD) &&
+    /*
+     * Memory Recovery
+     */
+    if ((memory <= config->memory_threshold) &&
         (memory_alert_active == 1))
     {
         snprintf(
@@ -220,7 +253,7 @@ int check_alerts(void)
             "Memory utilization returned to normal "
             "(Current=%.2f Threshold=%.2f)",
             memory,
-            MEMORY_THRESHOLD);
+            config->memory_threshold);
 
         write_alert(
             "MEMORY_NORMAL",
@@ -235,8 +268,7 @@ int check_alerts(void)
     /*
      * Disk Alert
      */
-
-    if ((disk > DISK_THRESHOLD) &&
+    if ((disk > config->disk_threshold) &&
         (disk_alert_active == 0))
     {
         snprintf(
@@ -245,7 +277,7 @@ int check_alerts(void)
             "Disk threshold exceeded "
             "(Current=%.2f Threshold=%.2f)",
             disk,
-            DISK_THRESHOLD);
+            config->disk_threshold);
 
         write_alert(
             "DISK_HIGH",
@@ -256,7 +288,10 @@ int check_alerts(void)
         disk_alert_active = 1;
     }
 
-    if ((disk <= DISK_THRESHOLD) &&
+    /*
+     * Disk Recovery
+     */
+    if ((disk <= config->disk_threshold) &&
         (disk_alert_active == 1))
     {
         snprintf(
@@ -265,7 +300,7 @@ int check_alerts(void)
             "Disk utilization returned to normal "
             "(Current=%.2f Threshold=%.2f)",
             disk,
-            DISK_THRESHOLD);
+            config->disk_threshold);
 
         write_alert(
             "DISK_NORMAL",
@@ -279,9 +314,12 @@ int check_alerts(void)
 
     /*
      * System Load Alert
+     *
+     * Load average is evaluated
+     * against its own configured
+     * threshold.
      */
-
-    if ((load > LOAD_THRESHOLD) &&
+    if ((load > config->load_threshold) &&
         (load_alert_active == 0))
     {
         snprintf(
@@ -290,7 +328,7 @@ int check_alerts(void)
             "Load average threshold exceeded "
             "(Current=%.2f Threshold=%.2f)",
             load,
-            LOAD_THRESHOLD);
+            config->load_threshold);
 
         write_alert(
             "LOAD_HIGH",
@@ -301,7 +339,10 @@ int check_alerts(void)
         load_alert_active = 1;
     }
 
-    if ((load <= LOAD_THRESHOLD) &&
+    /*
+     * System Load Recovery
+     */
+    if ((load <= config->load_threshold) &&
         (load_alert_active == 1))
     {
         snprintf(
@@ -310,7 +351,7 @@ int check_alerts(void)
             "Load average returned to normal "
             "(Current=%.2f Threshold=%.2f)",
             load,
-            LOAD_THRESHOLD);
+            config->load_threshold);
 
         write_alert(
             "LOAD_NORMAL",
@@ -327,6 +368,9 @@ int check_alerts(void)
 
 /*
  * Alert Status Functions
+ *
+ * Used by the REST API to determine
+ * whether monitoring alerts are active.
  */
 
 int cpu_alert_is_active(void)
@@ -334,15 +378,18 @@ int cpu_alert_is_active(void)
     return cpu_alert_active;
 }
 
+
 int memory_alert_is_active(void)
 {
     return memory_alert_active;
 }
 
+
 int disk_alert_is_active(void)
 {
     return disk_alert_active;
 }
+
 
 int load_alert_is_active(void)
 {

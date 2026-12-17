@@ -16,6 +16,7 @@
 #include "monitor_thread.h"
 #include "server.h"
 #include "shutdown.h"
+#include "config.h"
 
 /*
  * Application Shutdown State
@@ -125,7 +126,24 @@ int main(void)
     int result;
     int server_status;
 
+    monitor_config_t config;
+
     printf("aesd-monitor starting\n");
+
+    /*
+ * Load Application Configuration
+ *
+ * Configuration is validated before
+ * initializing application services.
+ */
+    if (config_load("config.ini", &config) != 0)
+    {
+        fprintf(
+            stderr,
+            "Failed to load application configuration\n");
+
+        return EXIT_FAILURE;
+    }
 
     /*
      * Configure termination signals.
@@ -246,7 +264,7 @@ int main(void)
         &monitor_thread,
         NULL,
         monitoring_thread,
-        NULL);
+        &config);
 
     if (result != 0)
     {

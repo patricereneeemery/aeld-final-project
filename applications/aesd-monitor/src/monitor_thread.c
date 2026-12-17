@@ -1,5 +1,5 @@
 #include "monitor_thread.h"
-
+#include "config.h"
 #include "alerts.h"
 #include "logger.h"
 #include "shutdown.h"
@@ -21,7 +21,16 @@
 
 void *monitoring_thread(void *arg)
 {
-    (void)arg;
+    const monitor_config_t *config =
+        (const monitor_config_t *)arg;
+
+    if (config == NULL)
+    {
+        fprintf(stderr,
+                "Monitoring thread: configuration is NULL\n");
+
+        return NULL;
+    }
 
     printf("Monitoring thread started\n");
 
@@ -40,15 +49,15 @@ void *monitoring_thread(void *arg)
          * - aesd-alerts.log
          * - SQLite alerts.db
          */
-        check_alerts();
+        check_alerts(config);
 
         /*
-         * Wait approximately 60 seconds.
+         * Wait approximately interval seconds.
          *
-         * Check the shutdown flag every second
+         * Check the shutdown flag every interval
          * so the thread can terminate promptly.
          */
-        for (int seconds = 0; seconds < 60; seconds++)
+        for (int seconds = 0; seconds < config->monitor_interval_seconds; seconds++)
         {
             if (atomic_load(&shutdown_requested))
             {
