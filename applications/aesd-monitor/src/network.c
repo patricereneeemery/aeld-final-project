@@ -408,3 +408,105 @@ int discover_network_interfaces(
     return 0;
 }
 
+/*
+ * Get Interface IP Address
+ *
+ * Retrieves the first IPv4 or IPv6
+ * address assigned to the specified
+ * Linux network interface.
+ *
+ * Returns:
+ *  0 = Success
+ * -1 = Failure
+ */
+int get_interface_ip(
+    const char *interface,
+    int family,
+    char *address,
+    size_t size)
+{
+    struct ifaddrs *ifaddr = NULL;
+    struct ifaddrs *ifa;
+
+    const void *address_ptr;
+
+    if (interface == NULL ||
+        address == NULL ||
+        size == 0)
+    {
+        return -1;
+    }
+
+    address[0] = '\0';
+
+    if (family != AF_INET &&
+        family != AF_INET6)
+    {
+        return -1;
+    }
+
+    if (getifaddrs(&ifaddr) == -1)
+    {
+        perror("get_interface_ip: getifaddrs");
+        return -1;
+    }
+
+    for (ifa = ifaddr;
+         ifa != NULL;
+         ifa = ifa->ifa_next)
+    {
+        if (ifa->ifa_name == NULL ||
+            ifa->ifa_addr == NULL)
+        {
+            continue;
+        }
+
+        if (strcmp(ifa->ifa_name,
+                   interface) != 0)
+        {
+            continue;
+        }
+
+        if (ifa->ifa_addr->sa_family != family)
+        {
+            continue;
+        }
+
+        if (family == AF_INET)
+        {
+            const struct sockaddr_in *ipv4 =
+                (const struct sockaddr_in *)
+                    ifa->ifa_addr;
+
+            address_ptr = &ipv4->sin_addr;
+        }
+        else
+        {
+            const struct sockaddr_in6 *ipv6 =
+                (const struct sockaddr_in6 *)
+                    ifa->ifa_addr;
+
+            address_ptr = &ipv6->sin6_addr;
+        }
+
+        if (inet_ntop(
+                family,
+                address_ptr,
+                address,
+                (socklen_t)size) == NULL)
+        {
+            freeifaddrs(ifaddr);
+            return -1;
+        }
+
+        freeifaddrs(ifaddr);
+
+        return 0;
+    }
+
+    freeifaddrs(ifaddr);
+
+    return -1;
+}
+
+
