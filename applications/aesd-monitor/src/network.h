@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <net/if.h>
+#include <sys/socket.h>
 
 /*
  * Network Interface Information
