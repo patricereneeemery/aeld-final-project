@@ -57,5 +57,23 @@ int discover_network_interfaces(
     network_interface_t *interfaces,
     size_t capacity,
     size_t *count);
+    
+/*
+ * Retrieve IPv4 or IPv6 Address
+ *
+ * family:
+ * AF_INET  = IPv4
+ * AF_INET6 = IPv6
+ *
+ * Returns:
+ *  0 = Success
+ * -1 = Failure
+ */
+int get_interface_ip(
+    const char *interface,
+    int family,
+    char *address,
+    size_t size);
+
 
 #endif /* NETWORK_H */
