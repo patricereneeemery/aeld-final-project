@@ -1,6 +1,7 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <signal.h>
 
 #include "database.h"
 #include "rest_api.h"
@@ -9,6 +10,18 @@
 #include "logger.h"
 #include "monitor_thread.h"
 #include "server.h"
+#include "shutdown.h"
+
+/*
+ * Application Shutdown State
+ *
+ * Shared with worker threads through shutdown.h.
+ *
+ * false = Application running
+ * true  = Shutdown requested
+ */
+atomic_bool shutdown_requested = ATOMIC_VAR_INIT(false);
+
 
 int main(void)
 {
@@ -22,14 +35,31 @@ int main(void)
 
     printf("aesd-monitor starting\n");
 
+    /*
+     * Initialize SQLite Database
+     */
     if (database_init() != 0)
     {
         fprintf(stderr,
                 "Database initialization failed\n");
+
         return EXIT_FAILURE;
     }
 
+    /*
+     * Determine Primary Network Interface
+     */
     interface = get_primary_interface();
+
+    if (interface == NULL)
+    {
+        fprintf(stderr,
+                "Failed to determine primary network interface\n");
+
+        database_close();
+
+        return EXIT_FAILURE;
+    }
 
     printf("Using interface: %s\n",
            interface);
@@ -62,6 +92,9 @@ int main(void)
     // printf("TX Bytes: %llu\n",
     //        get_tx_bytes(interface));
 
+    /*
+     * Start Monitoring Thread
+     */
     if (pthread_create(
             &monitor_thread,
             NULL,
@@ -72,9 +105,13 @@ int main(void)
                 "Failed to create monitoring thread\n");
 
         database_close();
+
         return EXIT_FAILURE;
     }
 
+    /*
+     * Start REST API Thread
+     */
     if (pthread_create(
             &rest_thread,
             NULL,
@@ -84,18 +121,56 @@ int main(void)
         fprintf(stderr,
                 "Failed to create REST API thread\n");
 
-        pthread_cancel(monitor_thread);
+        /*
+         * Notify worker threads that
+         * application shutdown is requested.
+         */
+        atomic_store(&shutdown_requested, true);
+
+        /*
+         * Wait for monitoring thread to exit.
+         */
         pthread_join(monitor_thread, NULL);
 
+        /*
+         * Close SQLite after monitoring stops.
+         */
         database_close();
+
         return EXIT_FAILURE;
     }
 
+    /*
+     * Start Socket Server
+     */
     int server_status = server_run(9000);
 
+    /*
+     * Request Application Shutdown
+     *
+     * This executes when server_run() returns.
+     */
+    atomic_store(&shutdown_requested, true);
+
+    /*
+     * Wait for Monitoring Thread
+     */
     pthread_join(monitor_thread, NULL);
+
+    /*
+     * Wait for REST API Thread
+     *
+     * REST API must also support cooperative
+     * shutdown for this join to complete.
+     */
     pthread_join(rest_thread, NULL);
 
+    /*
+     * Close SQLite Database
+     *
+     * Database must remain open until
+     * worker threads have terminated.
+     */
     database_close();
 
     printf("aesd-monitor shutting down\n");
