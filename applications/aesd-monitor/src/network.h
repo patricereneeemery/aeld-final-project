@@ -2,8 +2,27 @@
 #define NETWORK_H
 
 #include <stddef.h>
+#include <net/if.h>
+
+/*
+ * Network Interface Information
+ *
+ * Stores the name and flags of
+ * a discovered Linux network interface.
+ */
+typedef struct
+{
+    char name[IF_NAMESIZE];
+    unsigned int flags;
+
+} network_interface_t;
+
+/*
+ * Existing Networking Functions
+ */
 
 const char *get_primary_interface(void);
+
 int get_ip_address(
     const char *interface,
     char *ip_address,
@@ -20,4 +39,23 @@ unsigned long long get_rx_bytes(
 unsigned long long get_tx_bytes(
     const char *interface);
 
-#endif
+/*
+ * Discover Network Interfaces
+ *
+ * Returns discovered interface names
+ * and flags through an output array.
+ *
+ * Return values:
+ *  0 = Success
+ * -1 = Error
+ * -2 = Insufficient array capacity
+ *
+ * count receives the number of unique
+ * interfaces required, or stored on success.
+ */
+int discover_network_interfaces(
+    network_interface_t *interfaces,
+    size_t capacity,
+    size_t *count);
+
+#endif /* NETWORK_H */
