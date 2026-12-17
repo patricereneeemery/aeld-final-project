@@ -240,3 +240,171 @@ unsigned long long get_tx_bytes(
 
     return 0;
 }
+/*
+ * Discover Network Interfaces
+ *
+ * Enumerates available Linux network
+ * interfaces using getifaddrs().
+ *
+ * Each unique interface is returned
+ * once, regardless of how many
+ * IP addresses it has.
+ *
+ * Results are copied into the
+ * caller-provided array.
+ */
+int discover_network_interfaces(
+    network_interface_t *interfaces,
+    size_t capacity,
+    size_t *count)
+{
+    struct ifaddrs *ifaddr = NULL;
+    struct ifaddrs *current;
+    struct ifaddrs *previous;
+
+    size_t discovered = 0;
+    size_t index = 0;
+
+    int duplicate;
+
+    /*
+     * Validate input arguments.
+     */
+    if (count == NULL)
+    {
+        return -1;
+    }
+
+    *count = 0;
+
+    if (interfaces == NULL && capacity != 0)
+    {
+        return -1;
+    }
+
+    /*
+     * Retrieve Linux network interfaces.
+     */
+    if (getifaddrs(&ifaddr) == -1)
+    {
+        perror(
+            "discover_network_interfaces: getifaddrs");
+
+        return -1;
+    }
+
+    /*
+     * First pass:
+     * Count unique interface names.
+     */
+    for (current = ifaddr;
+         current != NULL;
+         current = current->ifa_next)
+    {
+        if (current->ifa_name == NULL)
+        {
+            continue;
+        }
+
+        duplicate = 0;
+
+        for (previous = ifaddr;
+             previous != current;
+             previous = previous->ifa_next)
+        {
+            if (previous->ifa_name != NULL &&
+                strcmp(
+                    previous->ifa_name,
+                    current->ifa_name) == 0)
+            {
+                duplicate = 1;
+                break;
+            }
+        }
+
+        if (!duplicate)
+        {
+            discovered++;
+        }
+    }
+
+    /*
+     * Store the required array capacity.
+     */
+    *count = discovered;
+
+    if (discovered > capacity)
+    {
+        freeifaddrs(ifaddr);
+        return -2;
+    }
+
+    /*
+     * Second pass:
+     * Copy unique interface information.
+     */
+    for (current = ifaddr;
+         current != NULL;
+         current = current->ifa_next)
+    {
+        if (current->ifa_name == NULL)
+        {
+            continue;
+        }
+
+        duplicate = 0;
+
+        for (previous = ifaddr;
+             previous != current;
+             previous = previous->ifa_next)
+        {
+            if (previous->ifa_name != NULL &&
+                strcmp(
+                    previous->ifa_name,
+                    current->ifa_name) == 0)
+            {
+                duplicate = 1;
+                break;
+            }
+        }
+
+        if (duplicate)
+        {
+            continue;
+        }
+
+        /*
+         * Prevent truncated interface names.
+         */
+        if (strlen(current->ifa_name) >=
+            sizeof(interfaces[index].name))
+        {
+            freeifaddrs(ifaddr);
+            *count = 0;
+            return -1;
+        }
+
+        /*
+         * Copy the interface name.
+         */
+        strcpy(
+            interfaces[index].name,
+            current->ifa_name);
+
+        /*
+         * Copy interface flags.
+         */
+        interfaces[index].flags =
+            current->ifa_flags;
+
+        index++;
+    }
+
+    /*
+     * Release allocated resources.
+     */
+    freeifaddrs(ifaddr);
+
+    return 0;
+}
+
