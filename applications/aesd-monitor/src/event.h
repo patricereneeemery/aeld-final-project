@@ -110,5 +110,22 @@ typedef struct
     char message[EVENT_MESSAGE_SIZE];
 
 } event_t;
+/*
+ * Event Lifecycle Functions
+ *
+ * event_init:
+ *   Initializes an event structure.
+ *
+ * event_validate:
+ *   Checks required event fields.
+ *
+ * Returns:
+ *  0 = Success
+ * -1 = Failure
+ */
+
+int event_init(event_t *event);
+
+int event_validate(const event_t *event);
 
 #endif /* EVENT_H */
