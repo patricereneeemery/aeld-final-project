@@ -1,5 +1,9 @@
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
 #include "network.h"
-
+#include <limits.h>
+#include <net/route.h>
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -97,54 +101,113 @@ int get_interface_ip(
 }
 
 
+/*
+ * Determine Primary Network Interface
+ *
+ * Selects the interface associated with the
+ * lowest-metric, active default IPv4 route.
+ *
+ * Returns:
+ * Pointer to a thread-local interface name.
+ * NULL if no suitable interface is found.
+ *
+ * The returned pointer must not be freed.
+ * Its contents may change on the next call
+ * from the same thread.
+ */
 const char *get_primary_interface(void)
 {
-    struct ifaddrs *ifaddr;
-    struct ifaddrs *ifa;
+    static _Thread_local char primary[IF_NAMESIZE];
 
-    int eth0_up = 0;
-    int wlan0_up = 0;
+    FILE *fp;
+    char line[512];
+    char name[IF_NAMESIZE];
 
-    if (getifaddrs(&ifaddr) == -1)
+    unsigned long destination;
+    unsigned long gateway;
+    unsigned long flags;
+    unsigned long refcnt;
+    unsigned long use;
+    unsigned long metric;
+    unsigned long mask;
+
+    unsigned long best_metric = ULONG_MAX;
+
+    primary[0] = '\0';
+
+    fp = fopen("/proc/net/route", "r");
+
+    if (fp == NULL)
     {
-        return "lo";
+        perror("get_primary_interface");
+        return NULL;
     }
 
-    for (ifa = ifaddr;
-         ifa != NULL;
-         ifa = ifa->ifa_next)
+    /* Skip the column headings. */
+    if (fgets(line, sizeof(line), fp) == NULL)
     {
-        if (ifa->ifa_name == NULL)
+        fclose(fp);
+        return NULL;
+    }
+
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        int fields = sscanf(
+            line,
+            "%15s %lx %lx %lx %lu %lu %lu %lx",
+            name,
+            &destination,
+            &gateway,
+            &flags,
+            &refcnt,
+            &use,
+            &metric,
+            &mask);
+
+        if (fields != 8)
         {
             continue;
         }
 
-        if ((strcmp(ifa->ifa_name, "eth0") == 0) &&
-            (ifa->ifa_flags & IFF_UP))
+        /* A default IPv4 route has destination
+         * and mask equal to zero.
+         */
+        if (destination != 0 || mask != 0)
         {
-            eth0_up = 1;
+            continue;
         }
 
-        if ((strcmp(ifa->ifa_name, "wlan0") == 0) &&
-            (ifa->ifa_flags & IFF_UP))
+        if (!(flags & RTF_UP))
         {
-            wlan0_up = 1;
+            continue;
+        }
+
+        /* Verify that Linux recognizes the interface. */
+        if (if_nametoindex(name) == 0)
+        {
+            continue;
+        }
+
+        if (metric < best_metric)
+        {
+            best_metric = metric;
+
+            snprintf(
+                primary,
+                sizeof(primary),
+                "%s",
+                name);
         }
     }
 
-    freeifaddrs(ifaddr);
+    fclose(fp);
 
-    if (eth0_up)
+    if (primary[0] == '\0')
     {
-        return "eth0";
+        return NULL;
     }
 
-    if (wlan0_up)
-    {
-        return "wlan0";
-    }
-
-    return "lo";
+    return primary;
 }
 
 int get_ip_address(
@@ -584,106 +647,4 @@ int discover_network_interfaces(
 
     return 0;
 }
-
-/*
- * Get Interface IP Address
- *
- * Retrieves the first IPv4 or IPv6
- * address assigned to the specified
- * Linux network interface.
- *
- * Returns:
- *  0 = Success
- * -1 = Failure
- */
-int get_interface_ip(
-    const char *interface,
-    int family,
-    char *address,
-    size_t size)
-{
-    struct ifaddrs *ifaddr = NULL;
-    struct ifaddrs *ifa;
-
-    const void *address_ptr;
-
-    if (interface == NULL ||
-        address == NULL ||
-        size == 0)
-    {
-        return -1;
-    }
-
-    address[0] = '\0';
-
-    if (family != AF_INET &&
-        family != AF_INET6)
-    {
-        return -1;
-    }
-
-    if (getifaddrs(&ifaddr) == -1)
-    {
-        perror("get_interface_ip: getifaddrs");
-        return -1;
-    }
-
-    for (ifa = ifaddr;
-         ifa != NULL;
-         ifa = ifa->ifa_next)
-    {
-        if (ifa->ifa_name == NULL ||
-            ifa->ifa_addr == NULL)
-        {
-            continue;
-        }
-
-        if (strcmp(ifa->ifa_name,
-                   interface) != 0)
-        {
-            continue;
-        }
-
-        if (ifa->ifa_addr->sa_family != family)
-        {
-            continue;
-        }
-
-        if (family == AF_INET)
-        {
-            const struct sockaddr_in *ipv4 =
-                (const struct sockaddr_in *)
-                    ifa->ifa_addr;
-
-            address_ptr = &ipv4->sin_addr;
-        }
-        else
-        {
-            const struct sockaddr_in6 *ipv6 =
-                (const struct sockaddr_in6 *)
-                    ifa->ifa_addr;
-
-            address_ptr = &ipv6->sin6_addr;
-        }
-
-        if (inet_ntop(
-                family,
-                address_ptr,
-                address,
-                (socklen_t)size) == NULL)
-        {
-            freeifaddrs(ifaddr);
-            return -1;
-        }
-
-        freeifaddrs(ifaddr);
-
-        return 0;
-    }
-
-    freeifaddrs(ifaddr);
-
-    return -1;
-}
-
 

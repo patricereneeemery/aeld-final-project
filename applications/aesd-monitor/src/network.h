@@ -19,10 +19,28 @@ typedef struct
 } network_interface_t;
 
 /*
- * Existing Networking Functions
+ * Get Primary Network Interface
+ *
+ * Uses C11 thread-local storage internally.
+ *
+ * The returned interface name is read-only.
+ * Do not free the returned pointer.
+ *
+ * The pointer remains valid until the next
+ * call from the same thread, or until that
+ * thread exits.
+ *
+ * C11 dependency:
+ * _Thread_local is used in network.c.
+ * Revisit if an older C standard is required.
  */
-
 const char *get_primary_interface(void);
+/*
+ * Existing Network Monitoring Functions
+ *
+ * Retained for compatibility with
+ * the AESD Monitor health-monitoring subsystem.
+ */
 
 int get_ip_address(
     const char *interface,
@@ -39,6 +57,7 @@ unsigned long long get_rx_bytes(
 
 unsigned long long get_tx_bytes(
     const char *interface);
+
 
 /*
  * Discover Network Interfaces
