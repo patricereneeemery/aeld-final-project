@@ -1,6 +1,8 @@
 #ifndef EVENT_TYPES_H
 #define EVENT_TYPES_H
 
+#include "event.h"
+
 /*
  * AESD Monitor
  *
@@ -91,9 +93,50 @@
 /*
  * Event Type Catalog Version
  *
- * This version identifies the event
- * vocabulary, not the SQLite schema.
+ * This identifies the event vocabulary,
+ * not the SQLite database schema.
  */
 #define EVENT_TYPE_CATALOG_VERSION 1
+
+
+/*
+ * Event Type Validation
+ *
+ * Returns:
+ *  1 = Recognized event type
+ *  0 = Unknown event type
+ */
+int event_type_is_valid(
+    const char *event_type);
+
+
+/*
+ * Event Type Description
+ *
+ * Returns a human-readable description.
+ *
+ * Returns NULL for an unknown event type.
+ *
+ * The returned pointer refers to static
+ * storage and must not be freed.
+ */
+const char *event_type_description(
+    const char *event_type);
+
+
+/*
+ * Event Type Category Lookup
+ *
+ * Writes the event category through
+ * the caller-provided output pointer.
+ *
+ * Returns:
+ *  0 = Success
+ * -1 = Invalid argument or unknown type
+ */
+int event_type_get_category(
+    const char *event_type,
+    event_category_t *category);
+
 
 #endif /* EVENT_TYPES_H */
