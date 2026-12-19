@@ -1,7 +1,11 @@
+
 /*
  * AESD Monitor
  *
- * Event Collector Implementation
+ * Typed Event Collector Implementation
+ *
+ * Preserves complete security-event
+ * context during synchronous dispatch.
  */
 
 #include "event-collector.h"
@@ -9,6 +13,9 @@
 #include <stddef.h>
 
 
+/*
+ * Initialize Event Collector
+ */
 int event_collector_init(
     event_collector_t *collector,
     event_consumer_fn consumer,
@@ -26,10 +33,15 @@ int event_collector_init(
 }
 
 
+/*
+ * Submit Common Event
+ */
 int event_collector_submit(
     const event_collector_t *collector,
     const event_t *event)
 {
+    event_envelope_t envelope;
+
     if (collector == NULL ||
         collector->consumer == NULL ||
         event == NULL)
@@ -42,17 +54,37 @@ int event_collector_submit(
         return -1;
     }
 
+    /*
+     * Construct common event envelope.
+     */
+    envelope.kind = EVENT_PAYLOAD_COMMON;
+    envelope.base = event;
+    envelope.security = NULL;
+
+    /*
+     * Dispatch synchronously.
+     */
     return collector->consumer(
-        event,
+        &envelope,
         collector->context);
 }
 
 
+/*
+ * Submit Security Event
+ *
+ * Preserves the complete security
+ * event during synchronous dispatch.
+ */
 int event_collector_submit_security(
     const event_collector_t *collector,
     const security_event_t *event)
 {
-    if (event == NULL)
+    event_envelope_t envelope;
+
+    if (collector == NULL ||
+        collector->consumer == NULL ||
+        event == NULL)
     {
         return -1;
     }
@@ -62,7 +94,21 @@ int event_collector_submit_security(
         return -1;
     }
 
-    return event_collector_submit(
-        collector,
-        &event->base);
+    /*
+     * Construct security event envelope.
+     *
+     * Both pointers refer to the same
+     * underlying security event.
+     */
+    envelope.kind = EVENT_PAYLOAD_SECURITY;
+    envelope.base = &event->base;
+    envelope.security = event;
+
+    /*
+     * Dispatch the complete event
+     * synchronously.
+     */
+    return collector->consumer(
+        &envelope,
+        collector->context);
 }

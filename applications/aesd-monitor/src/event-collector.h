@@ -1,3 +1,4 @@
+
 #ifndef EVENT_COLLECTOR_H
 #define EVENT_COLLECTOR_H
 
@@ -15,21 +16,57 @@
  */
 
 /*
+ * Event Payload Kind
+ *
+ * Identifies the event representation
+ * carried by the envelope.
+ */
+typedef enum
+{
+    EVENT_PAYLOAD_COMMON = 0,
+    EVENT_PAYLOAD_SECURITY
+
+} event_payload_kind_t;
+
+
+/*
+ * Event Envelope
+ *
+ * base always references the common
+ * event information.
+ *
+ * security is non-NULL only for
+ * security event payloads.
+ *
+ * All pointers are borrowed and remain
+ * valid only during synchronous dispatch.
+ *
+ * Consumers must not retain these
+ * pointers after the callback returns.
+ */
+typedef struct
+{
+    event_payload_kind_t kind;
+
+    const event_t *base;
+
+    const security_event_t *security;
+
+} event_envelope_t;
+
+
+/*
  * Event Consumer Callback
  *
- * The consumer receives a read-only
- * event and a caller-provided context.
- *
- * The event pointer is borrowed.
- * The consumer must not retain it
- * after the callback returns.
+ * Receives a read-only event envelope
+ * and a caller-provided context.
  *
  * Returns:
  *  0 = Event accepted
  * -1 = Processing failure
  */
 typedef int (*event_consumer_fn)(
-    const event_t *event,
+    const event_envelope_t *envelope,
     void *context);
 
 
@@ -38,6 +75,9 @@ typedef int (*event_consumer_fn)(
  *
  * Holds the consumer callback and
  * its application-defined context.
+ *
+ * The caller owns this structure
+ * and the callback context.
  *
  * No dynamic memory ownership.
  */
@@ -67,8 +107,8 @@ int event_collector_init(
 /*
  * Submit Common Event
  *
- * Validates the event and passes
- * it to the registered consumer.
+ * Validates the common event and
+ * forwards it in a typed envelope.
  *
  * Synchronous operation.
  *
@@ -84,9 +124,11 @@ int event_collector_submit(
 /*
  * Submit Security Event
  *
- * Validates the security-specific
- * fields before forwarding the
- * embedded common event.
+ * Validates and forwards the complete
+ * security event, including IP addresses,
+ * ports, and username context.
+ *
+ * Synchronous operation.
  *
  * Returns:
  *  0 = Accepted
